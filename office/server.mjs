@@ -9,6 +9,7 @@ import { spawn, spawnSync, execFile } from 'node:child_process';
 import os from 'node:os';
 import { OFFICE, ROOT, BOARD, load, update, log, now, today, team } from './lib.mjs';
 import * as MS from './messenger.mjs';
+import * as KW from './ki-werkstatt.mjs';
 import { planOps, applyOps, fullTeam, listSkills, TOOLS, MODELS } from './team-admin.mjs';
 
 const PORT = +process.env.PORT || 4317;
@@ -64,6 +65,10 @@ let saveT = null;
 const saveRuns = () => { clearTimeout(saveT); saveT = setTimeout(() => { try { fs.writeFileSync(RUNFILE, JSON.stringify([...runs.values()].slice(-60).map(r => ({ id: r.id, thread: r.thread, to: r.to, toName: r.toName, text: r.text, status: r.status, started: r.started, ended: r.ended, cost: r.cost, lines: r.lines.slice(-200) })))); } catch {} }, 800); };
 const send = (ev, data) => { if (ev === 'run' || ev === 'runline') saveRuns(); const s = `event: ${ev}\ndata: ${JSON.stringify(data)}\n\n`; for (const c of clients) c.write(s); };
 MS.setBroadcast(send); MS.watchKi();
+const KIAUTO = path.join(DATA, 'ki-auto.json');
+const kiAuto = () => { try { return JSON.parse(fs.readFileSync(KIAUTO, 'utf8')).on !== false; } catch { return true; } };
+KW.init({ ROOT, OFFICE, CLAUDE, model: () => settings.claude.model, auto: kiAuto, MS });
+setTimeout(() => { if (kiAuto()) KW.schedule(3000); }, 4000).unref();
 const runInfo = r => ({ id: r.id, thread: r.thread, to: r.to, toName: r.toName, text: r.text, status: r.status, started: r.started, ended: r.ended, cost: r.cost, lines: r.lines.slice(-200) });
 
 // Tafel beobachten
@@ -291,7 +296,7 @@ http.createServer(async (req, res) => {
     }
     if (req.method === 'GET' && url.pathname === '/api/messages') return json(res, 200, { messages: MS.listMessages() });
     if (req.method === 'GET' && url.pathname === '/api/projects') return json(res, 200, { projects: MS.listProjects() });
-    if (req.method === 'GET' && url.pathname === '/api/ki') { const l = MS.kiList(); return json(res, 200, { open: l.filter(e => e.status !== 'erledigt').length, inWork: l.filter(e => e.status === 'in Arbeit').length, total: l.length }); }
+    if (req.method === 'GET' && url.pathname === '/api/ki') { const l = MS.kiList(); return json(res, 200, { open: l.filter(e => ['offen', 'in Arbeit', 'zur Prüfung'].includes(e.status)).length, inWork: l.filter(e => e.status === 'in Arbeit').length, queued: l.filter(e => e.status === 'offen').length, review: l.filter(e => e.status === 'zur Prüfung').length, auto: kiAuto(), busy: KW.busy(), total: l.length }); }
     if (req.method === 'GET' && url.pathname === '/api/ratings') return json(res, 200, { ratings: MS.ratingStats(), byTask: Object.fromEntries(MS.listRatings().entries.filter(e => e.task).map(e => [e.task, e.stars])) });
     if (req.method === 'GET' && url.pathname === '/api/files') return json(res, 200, { files: MS.listDir(String(url.searchParams.get('dir') || '')) });
     if (req.method === 'GET' && url.pathname === '/api/personal') return json(res, 200, { items: personalList() });
@@ -328,7 +333,8 @@ http.createServer(async (req, res) => {
         if (thread === 'ki') {
           MS.addMessage({ thread: 'ki', from: 'chef', text: shown, files });
           const e = MS.kiAdd(shown, files);
-          const m = MS.addMessage({ thread: 'ki', from: 'ki', kind: 'ki', text: '📥 Gespeichert, noch nicht bearbeitet. Im Hintergrund läuft dazu nichts. Sobald du im Claude-Chat „Arbeite meine Büro-Anfragen ab“ sagst, wird sie erledigt und das Ergebnis steht hier.' });
+          const m = MS.addMessage({ thread: 'ki', from: 'ki', kind: 'ki', text: kiAuto() ? '📥 Angenommen. Ich starte in etwa 15 Sekunden automatisch, sammle bis dahin weitere Nachrichten und arbeite in einer Kopie des Büros. Du entscheidest danach, ob die Änderung übernommen wird.' : '📥 Gespeichert. Automatische Bearbeitung ist aus. Klicke im Profil (ⓘ) auf „Jetzt bearbeiten“.' });
+          KW.schedule();
           return json(res, 200, { id: e.id, thread, message: m.id });
         }
         let to = thread, ctx = '';
@@ -341,6 +347,9 @@ http.createServer(async (req, res) => {
         else if (thread.startsWith('project:')) { const pc = MS.projectContext(thread.slice(8)); if (!pc) return json(res, 400, { error: 'Projekt nicht gefunden' }); to = 'chief'; ctx = pc.text; }
         return json(res, 200, runInfo(startRun(to, shown + attach, { thread, shown, files, ctx })));
       }
+      if (url.pathname === '/api/ki-auto') { fs.writeFileSync(KIAUTO, JSON.stringify({ on: !!b.on })); if (b.on) KW.schedule(3000); return json(res, 200, { ok: true, auto: !!b.on }); }
+      if (url.pathname === '/api/ki-start') { if (KW.busy()) return json(res, 409, { error: 'Es läuft schon eine Bearbeitung.' }); KW.run().catch(() => {}); return json(res, 200, { ok: true }); }
+      if (url.pathname === '/api/ki-run') { try { return json(res, 200, KW.resolve(String(b.id || ''), b.action === 'apply' ? 'apply' : 'discard')); } catch (e) { return json(res, 400, { error: e.message }); } }
       if (url.pathname === '/api/project') return json(res, 200, MS.saveProject(b));
       if (url.pathname === '/api/rating') return json(res, 200, MS.addRating(b));
       if (url.pathname === '/api/personal') {

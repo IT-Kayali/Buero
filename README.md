@@ -71,11 +71,13 @@ Der Knopf **💬 Messenger** oben öffnet ein Popup mit Kontaktliste links, Chat
 - **Projekte:** Mit „＋ Neu“ legst du ein Projekt mit Name, Beschreibung, Farbe und Beteiligten an. Es bekommt einen Ordner `arbeit/<projekt>/`. Aufträge im Projektchat gehen an den Chef mit dem Projektkontext.
 - **Profil** (ⓘ): Name und Position, Status, Wertung, Skills und offene Aufgaben, bei Projekten Beteiligte, Aufgaben und Dateien.
 - **Ton:** Pro Kontakt 🔔/🔕, dazu ein globaler Schalter. Stummgeschaltete Chats zählen nicht im Zähler und lösen keinen Ton aus.
-- **KI (Claude):** Ein Postfach für Wünsche an die Büro-Software (siehe nächster Abschnitt).
+- **KI (Claude):** Wünsche an die Büro-Software, werden automatisch in einer Kopie bearbeitet und nach deiner Freigabe übernommen (siehe nächster Abschnitt).
 
 ### KI (Claude): Wünsche an die Büro-Software
 
-Wenn dir im Büro etwas fehlt, schreibst du es an „KI (Claude)“. Die Anfrage wird in `office/data/ki-anfragen.json` gespeichert und **nicht automatisch ausgeführt**. Öffne dann eine normale Claude-Sitzung im Projektordner und sage: *„Arbeite meine Büro-Anfragen ab.“* Claude liest die Datei, setzt die Änderung um, trägt `status` und `antwort` ein, und die Antwort erscheint im Messenger. Mitarbeiter ändern die Büro-Software nie selbst (`office/*.mjs`, `office/public/**` und `.claude/**` sind in `.claude/settings.json` für Agenten gesperrt).
+Wenn dir im Büro etwas fehlt, schreibst du es an „KI (Claude)“. Die Anfragen werden gesammelt (ca. 15 Sekunden) und dann **automatisch** von Claude Code in einer **Kopie** des Ordners `office/` bearbeitet (`office/ki-werkstatt.mjs`, Arbeitskopie unter `arbeit/_intern/ki-werkstatt/`). Im echten Büro ändert sich dabei nichts.
+
+Danach erscheint im Chat die Antwort mit **„Übernehmen und neu starten“** oder **„Verwerfen“**. Beim Übernehmen werden die Dateien geprüft (`node --check`), die alten Fassungen unter `office/_backup/<Lauf>/` gesichert und das Büro startet neu. Im Profil (ⓘ) kann die automatische Bearbeitung ausgeschaltet werden, dann startet „Jetzt bearbeiten“ sie von Hand. Fragen wie „bist du fertig?“ werden nur beantwortet, ohne etwas zu ändern. Die Bearbeitung verbraucht dein Claude-Kontingent. Mitarbeiter-Agenten ändern die Büro-Software nie selbst (`office/*.mjs`, `office/public/**` und `.claude/**` sind in `.claude/settings.json` für sie gesperrt).
 
 ## Aufträge, Tafel und Freigabe
 
@@ -132,6 +134,7 @@ Fehlen Daten für einen Anteil, werden die übrigen neu gewichtet. Daten liegen 
 CLAUDE.md            Regeln für den Chief of Staff
 office/server.mjs    Server (SSE, API, Start der Claude-Aufträge)
 office/messenger.mjs Messenger: Nachrichten, Projekte, KI-Postfach, Bewertung
+office/ki-werkstatt.mjs  automatische Bearbeitung von KI-Wünschen in einer Kopie
 office/board.mjs     Aufgabentafel (Befehle)
 office/personal.mjs  Personalanträge prüfen und umsetzen
 office/team-admin.mjs  Team-Verwaltung

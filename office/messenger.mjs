@@ -130,6 +130,14 @@ export function kiAdd(text, files) {
   const list = kiList(); const e = { id: uid('k'), time: now(), text: clip(text, 4000), files: (files || []).slice(0, 8), status: 'offen', antwort: '' };
   list.push(e); wr(F.ki, list); kiSnap.set(e.id, e.status + '|'); return e;
 }
+export function kiPatch(ids, patch) {
+  const list = kiList(); for (const e of list) if (ids.includes(e.id)) { Object.assign(e, patch); kiSnap.set(e.id, e.status + '|' + (e.antwort || '')); }
+  wr(F.ki, list);
+}
+export function patchMessages(pred, patch) {
+  for (const m of MSGS) if (pred(m)) { Object.assign(m, patch); broadcast('msgupdate', m); }
+  saveMsgs();
+}
 const kiSnap = new Map(kiList().map(e => [e.id, e.status + '|' + (e.antwort || '')]));
 export function watchKi() {
   setInterval(() => {
