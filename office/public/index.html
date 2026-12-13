@@ -48,13 +48,13 @@ header h1{font-size:22px;line-height:1.1;margin:0}
 <header>
  <div><h1>KI-Büro</h1><div class="mut" id="conn">verbinde…</div></div>
  <div class="chips" id="chips"></div>
- <div class="ha"><button id="msgb" class="p" style="display:none" title="Chat mit Chef, Abteilungen, Mitarbeitern, Projekten und der KI">💬 Messenger<span class="bd"></span></button><button id="bossb" aria-pressed="false" title="Taste B">Chef-Modus</button><button id="sndb" aria-pressed="false">Ton an</button><button id="cine" aria-pressed="false" title="Taste C">Kinokamera</button><button id="adminb" title="Team, Skills, Einstellungen">Verwaltung</button><button id="vbtn">2D-Ansicht</button></div>
+ <div class="ha"><button id="pnh" title="Rechtes Menü ein- oder ausblenden">Menü ausblenden</button><button id="msgb" class="p" style="display:none" title="Chat mit Chef, Abteilungen, Mitarbeitern, Projekten und der KI">💬 Messenger<span class="bd"></span></button><button id="bossb" aria-pressed="false" title="Taste B">Chef-Modus</button><button id="sndb" aria-pressed="false">Ton an</button><button id="cine" aria-pressed="false" title="Taste C">Kinokamera</button><button id="adminb" title="Team, Skills, Einstellungen">Verwaltung</button><button id="vbtn">2D-Ansicht</button></div>
 </header>
 <div id="demo">Demo-Modus: Hier läuft eine Simulation mit dem echten Team. Auf deinem PC (start.bat) arbeiten dieselben Figuren live mit Claude Code.</div>
 <style>
 main{display:grid;grid-template-columns:minmax(0,1fr) 440px;height:calc(100vh - 69px)}
 body.nopanel main{grid-template-columns:minmax(0,1fr) 0}body.nopanel #panel{display:none}
-#pnl{position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:50;width:22px;height:64px;border-radius:10px 0 0 10px;border:1px solid var(--ln);border-right:0;background:var(--pn);color:var(--ink);cursor:pointer;padding:0;font-size:15px}
+#pnl{position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:900;width:30px;height:90px;font-weight:700;color:var(--acc)!important;border-radius:10px 0 0 10px;border:1px solid var(--ln);border-right:0;background:var(--pn);color:var(--ink);cursor:pointer;padding:0;font-size:15px}
 body:not(.nopanel) #pnl{right:440px}
 @media(max-width:900px){#pnl{display:none}}
 body.demo main{height:calc(100vh - 102px)}
@@ -1164,9 +1164,9 @@ addEventListener('blur',()=>World.keys.clear());
  const mv=e=>{const r=j.getBoundingClientRect();let x=(e.clientX-r.left-r.width/2)/50,y=(e.clientY-r.top-r.height/2)/50;const m=Math.hypot(x,y);if(m>1){x/=m;y/=m}World.joy.x=x;World.joy.z=-y;k.style.setProperty('--jx',x*36+'px');k.style.setProperty('--jy',y*36+'px')};
  j.addEventListener('pointerdown',e=>{id=e.pointerId;j.setPointerCapture(id);mv(e)});j.addEventListener('pointermove',e=>{if(e.pointerId===id)mv(e)});
  const up=()=>{id=null;World.joy.x=0;World.joy.z=0;k.style.setProperty('--jx','0px');k.style.setProperty('--jy','0px')};j.addEventListener('pointerup',up);j.addEventListener('pointercancel',up);}
-(()=>{const b=document.getElementById('pnl');let off=false;try{off=localStorage.getItem('kib-nopanel')==='1'}catch{}
-const ap=()=>{document.body.classList.toggle('nopanel',off);b.textContent=off?'‹':'›';b.setAttribute('aria-expanded',String(!off));setTimeout(()=>window.dispatchEvent(new Event('resize')),30)};
-b.onclick=()=>{off=!off;try{localStorage.setItem('kib-nopanel',off?'1':'0')}catch{}ap()};ap()})();
+(()=>{const b=document.getElementById('pnl'),h=document.getElementById('pnh');let off=false;try{off=localStorage.getItem('kib-nopanel')==='1'}catch{}
+const ap=()=>{document.body.classList.toggle('nopanel',off);b.textContent=off?'‹':'›';h.textContent=off?'Menü einblenden':'Menü ausblenden';b.setAttribute('aria-expanded',String(!off));setTimeout(()=>window.dispatchEvent(new Event('resize')),30)};
+b.onclick=h.onclick=()=>{off=!off;try{localStorage.setItem('kib-nopanel',off?'1':'0')}catch{}ap()};ap()})();
 window.KIB={get T(){return T},get B(){return B},get RUNS(){return RUNS},get DEMO(){return DEMO},esc,api,agent,dept,colorOf,working,ST,STC,World};
 boot();
 setTimeout(()=>{const h=$('#hint');if(h)h.style.opacity=0},9000);
