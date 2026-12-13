@@ -332,6 +332,11 @@ http.createServer(async (req, res) => {
         }
         let to = thread, ctx = '';
         if (thread === 'chief') to = 'chief';
+        else if (thread === 'all') {
+          const ag = team().agents.map(a => a.slug).join(', ');
+          to = 'chief';
+          ctx = 'Gruppenchat „Alle“: Die Nachricht des Inhabers geht an alle Mitarbeiter (' + ag + '). Antworte im Namen des Teams kurz im Chat. Rufe nur die Mitarbeiter auf, die wirklich etwas beitragen müssen (bei Ankündigungen oder Fragen an alle genügt deine Antwort). Wer geantwortet hat, steht mit eigener Nachricht in der Gruppe.';
+        }
         else if (thread.startsWith('project:')) { const pc = MS.projectContext(thread.slice(8)); if (!pc) return json(res, 400, { error: 'Projekt nicht gefunden' }); to = 'chief'; ctx = pc.text; }
         return json(res, 200, runInfo(startRun(to, shown + attach, { thread, shown, files, ctx })));
       }

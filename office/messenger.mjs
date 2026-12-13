@@ -76,7 +76,7 @@ export function onRunFinished(r) {
   for (const [who, e] of per) {
     if (!isAgent(who) || who === th || (!e.files.length && !e.text)) continue;
     const ex = extract(e.text);
-    addMessage({ thread: who, from: who, text: e.text, files: [...e.files, ...ex.files], links: ex.links, run: r.id, kind: 'result' });
+    addMessage({ thread: th === 'all' ? 'all' : who, from: who, text: e.text, files: [...e.files, ...ex.files], links: ex.links, run: r.id, kind: 'result' });
   }
   const ex = extract(resText);
   const files = []; for (const f of [...allFiles, ...ex.files]) if (!files.some(x => x.path === f.path)) files.push(f);

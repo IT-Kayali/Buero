@@ -20,6 +20,7 @@ function info(id) {
   const T = K.T;
   if (id === 'ki') return { id, type: 'ki', name: 'KI (Claude)', title: 'Entwickler-Assistent: Wünsche & Änderungen am Büro', color: '#7c3aed', ini: '✦' };
   if (id === 'chief') return { id, type: 'chief', name: 'Chief of Staff', title: 'Verteilt Aufträge an alle Abteilungen', color: '#0b5d63', ini: 'CS', slug: 'chief-of-staff' };
+  if (id === 'all') return { id, type: 'all', name: 'Alle', title: 'Gruppe · alle ' + T.agents.length + ' Mitarbeiter (automatisch)', color: '#0f766e', sq: 1, ini: 'ALL' };
   if (id.startsWith('project:')) { const p = S.proj.find(x => x.id === id.slice(8)); return p ? { id, type: 'project', name: p.name, title: 'Projekt · ' + (p.status === 'archiv' ? 'archiviert' : 'aktiv'), color: p.color, sq: 1, p } : null }
   if (id.startsWith('dept:')) { const d = K.dept(id.slice(5)); return d ? { id, type: 'dept', name: d.name, title: 'Abteilung · ' + T.agents.filter(a => a.dept === d.id).length + ' Mitarbeiter', color: d.color, sq: 1, d } : null }
   const a = T.agents.find(x => x.slug === id); return a ? { id, type: 'agent', name: a.name, title: a.title, color: K.colorOf(id), slug: id, a, d: K.dept(a.dept) } : null;
@@ -69,7 +70,7 @@ function renderList() {
   const lastAt = c => { const m = msgsOf(c.id); return m.length ? m[m.length - 1].at : '' };
   const sort = a => a.sort((x, y) => (lastAt(y) > lastAt(x) ? 1 : lastAt(y) < lastAt(x) ? -1 : 0));
   const sec = (key, title, items, extra) => { if (!items.length && key !== 'p') return ''; const f = S.fold[key]; return `<div class="ks" data-sec="${key}"><span>${f ? '▸' : '▾'} ${title} (${items.length})</span>${extra || ''}</div>` + (f ? '' : items.map(c => rowHtml(c, S.thread === c.id)).join('')) };
-  const pin = [info('ki'), info('chief')].filter(ok);
+  const pin = [info('ki'), info('chief'), info('all')].filter(ok);
   const projs = sort(S.proj.filter(p => p.status !== 'archiv').map(p => info('project:' + p.id)).filter(ok));
   const arch = S.proj.filter(p => p.status === 'archiv').map(p => info('project:' + p.id)).filter(ok);
   const depts = T.departments.map(d => info('dept:' + d.id)).filter(ok);
@@ -81,7 +82,7 @@ function renderHead() {
   let sub = c.title;
   if (c.type === 'agent') { const st = K.B.agents[c.slug] || {}; sub = K.working(c.slug) ? 'arbeitet: ' + (st.task || '…') : c.title + ' · ' + (c.d ? c.d.name : '') }
   $('#k-head').innerHTML = `<button class="ib back" data-back-list aria-label="Zurück">←</button>${av(c)}<div class="tt" data-drawer><b>${esc(c.name)}</b><span>${esc(sub)}</span></div><button class="ib" data-mute title="${m ? 'Stumm aufheben' : 'Stumm schalten'}" aria-pressed="${m}">${m ? '🔕' : '🔔'}</button><button class="ib" data-drawer title="Profil" aria-pressed="${S.drawer}">ⓘ</button>`;
-  const hints = { agent: `Direkt an ${c.name}. Der Auftrag läuft über Claude Code.`, chief: 'Der Chef verteilt deinen Auftrag an die passenden Abteilungen und meldet sich mit dem Ergebnis.', dept: 'Geht an die Abteilungsleitung, die das Team koordiniert.', project: 'Projektauftrag: Der Chef beachtet die Beteiligten und legt Ergebnisse unter arbeit/' + (c.p ? c.p.id : '') + ' ab.', ki: 'Wünsche an die Büro-Software. Sag mir danach im Claude-Chat: „Arbeite meine Büro-Anfragen ab“.' };
+  const hints = { agent: `Direkt an ${c.name}. Der Auftrag läuft über Claude Code.`, chief: 'Der Chef verteilt deinen Auftrag an die passenden Abteilungen und meldet sich mit dem Ergebnis.', dept: 'Geht an die Abteilungsleitung, die das Team koordiniert.', project: 'Projektauftrag: Der Chef beachtet die Beteiligten und legt Ergebnisse unter arbeit/' + (c.p ? c.p.id : '') + ' ab.', all: 'Gruppenchat mit allen Mitarbeitern. Neue Mitarbeiter sind automatisch dabei. Der Chef antwortet und holt nur die Beteiligten dazu.', ki: 'Wünsche an die Büro-Software. Sag mir danach im Claude-Chat: „Arbeite meine Büro-Anfragen ab“.' };
   $('#k-hint').innerHTML = `<span>${esc(hints[c.type])}</span><span>Enter = senden · Umschalt+Enter = neue Zeile · Dateien per 📎, Ziehen oder Strg+V</span>` + (S.err ? `<span class="er">${esc(S.err)}</span>` : '');
   $('#k-in').placeholder = 'Nachricht an ' + c.name + '…';
 }
@@ -111,6 +112,8 @@ function renderDrawer() {
   if (c.type === 'agent') {
     const st = B.agents[c.slug] || {}, mine = B.tasks.filter(t => t.owner === c.slug && t.status !== 'done');
     h += `<h4>Status</h4><div class="pc">${K.working(c.slug) ? '🟠 Arbeitet: ' + esc(st.task || '') : '🟢 Bereit'}<div class="mu2">Abteilung: ${esc(c.d ? c.d.name : '')}${c.a.lead ? ' · Leitung' : ''}</div></div><h4>Wertung</h4>${ratingBlock(c.slug)}<h4>Über</h4><div class="mu2">${esc(c.a.description || '')}</div>${(c.a.skills || []).length ? `<h4>Skills</h4><div class="sk">${c.a.skills.map(s => `<span>${esc(s)}</span>`).join('')}</div>` : ''}<h4>Offene Aufgaben (${mine.length})</h4>${mine.map(taskLi).join('') || '<div class="mu2">Keine.</div>'}`;
+  } else if (c.type === 'all') {
+    h += `<h4>Mitglieder (${T.agents.length}, automatisch)</h4>` + T.departments.map(d => { const ms = T.agents.filter(a => a.dept === d.id); return `<div class="mu2" style="margin-top:8px"><b>${esc(d.name)}</b></div>` + ms.map(a => `<div class="li"><span class="kv sm" style="background:${esc(d.color)}">${esc(ini(a.name))}<i class="${K.working(a.slug) ? 'w' : ''}"></i></span><span class="g"><a href="#" data-open="${esc(a.slug)}">${esc(a.name)}</a><div class="mu2" style="font-size:12px">${esc(a.title)}</div></span></div>`).join('') }).join('');
   } else if (c.type === 'chief') {
     const open = B.tasks.filter(t => t.status !== 'done'), rev = open.filter(t => t.status === 'review');
     h += `<h4>Überblick</h4><div class="pc">Offene Aufgaben: <b>${open.length}</b><br>Warten auf deine Freigabe: <b>${rev.length}</b><br>Laufende Aufträge: <b>${[...K.RUNS.values()].filter(r => r.status === 'running').length}</b></div><h4>Wertung</h4>${ratingBlock('chief-of-staff')}`;
