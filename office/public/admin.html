@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KI-Büro · Verwaltung</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef2f1,#0b1214);--pn:light-dark(#fff,#131d20);--ink:light-dark(#14161a,#e6eef0);--mut:light-dark(#5a6670,#93a3a9);--ln:light-dark(#dbe2e4,#24343a);--acc:light-dark(#0b5d63,#45b8bf);--acc2:light-dark(#d8eeee,#16343a);--bad:light-dark(#b42318,#ff8a80);--ok:light-dark(#16794a,#5fd39a)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,"Segoe UI",sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--ln);background:var(--pn);border-radius:10px;padding:7px 14px;min-height:40px}
+button.p{background:var(--acc);color:#fff;border-color:var(--acc)}button.s{min-height:32px;padding:3px 10px;font-size:14px}button.d{color:var(--bad)}
+button:disabled{opacity:.5;cursor:default}
+input,select,textarea{width:100%;padding:9px 12px;border:1px solid var(--ln);border-radius:10px;background:var(--bg)}
+input[type=checkbox]{width:auto}input[type=color]{padding:2px;height:42px;width:70px}
+label{display:block;font-size:14px;color:var(--mut);margin:10px 0 3px}
+header{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:12px 20px;background:var(--pn);border-bottom:1px solid var(--ln);position:sticky;top:0;z-index:5}
+header h1{font-size:21px;margin:0}header .sp{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+nav{display:flex;gap:6px;padding:10px 20px 0;max-width:1100px;margin:auto;flex-wrap:wrap}
+nav button{border-radius:10px 10px 0 0;border-bottom:0}nav button[aria-selected=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
+main{max-width:1100px;margin:auto;padding:14px 20px 60px}
+.card{background:var(--pn);border:1px solid var(--ln);border-radius:14px;padding:14px 16px;margin:0 0 14px}
+.dept{border-top:6px solid var(--c)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row.sb{justify-content:space-between}
+.mut{color:var(--mut);font-size:14px}.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;background:var(--acc2);color:var(--acc);font-weight:600;margin:1px 3px 1px 0}
+.ag{display:flex;gap:10px;justify-content:space-between;align-items:flex-start;padding:9px 0;border-top:1px solid var(--ln);flex-wrap:wrap}
+.ag:first-of-type{border-top:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:0 16px}
+.chk{display:flex;gap:8px;align-items:flex-start;margin:4px 0;color:var(--ink);font-size:15px}.chk small{color:var(--mut);display:block}
+dialog{border:1px solid var(--ln);border-radius:16px;background:var(--pn);color:var(--ink);width:min(720px,96vw);max-height:92vh;padding:18px 20px}
+dialog::backdrop{background:#0008}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--acc);color:#fff;padding:10px 18px;border-radius:12px;box-shadow:0 6px 24px #0005;z-index:20}
+.err{color:var(--bad);font-size:14px;margin-top:6px;white-space:pre-wrap}.ok{color:var(--ok)}
+.bub{border-radius:14px;padding:10px 14px;margin:8px 0;max-width:94%}.bub.me{background:var(--acc2);margin-left:auto}.bub.ai{background:var(--pn);border:1px solid var(--ln)}
+ul.st{margin:6px 0 6px 18px;padding:0}
+.live{animation:pulse 1.2s infinite}@keyframes pulse{50%{opacity:.35}}
+</style>
+</head>
+<body>
+<header>
+ <h1>KI-Büro · Verwaltung</h1>
+ <div class="mut">Team, Skills und Einstellungen</div>
+ <div class="sp"><button id="home" class="p">← Zurück zum Büro</button><button id="restart" title="Lädt alles neu">Büro neu starten</button><button id="quit" class="d">Büro beenden</button></div>
+</header>
+<nav id="tabs" role="tablist"></nav>
+<main id="main"></main>
+<dialog id="dlg"><div id="dc"></div></dialog>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const TOOLN={Read:['Dateien lesen',''],Write:['Dateien schreiben','neue Dateien in arbeit/ und projekte/'],Edit:['Dateien bearbeiten',''],Glob:['Dateien suchen',''],Grep:['Text suchen',''],Bash:['Befehle ausführen','Programme starten, Tests, Tafel-Befehle'],WebSearch:['Im Web suchen',''],WebFetch:['Webseiten lesen','']};
+const MODELN={inherit:'Standard (wie in den Einstellungen)',sonnet:'Sonnet (schnell, ausgewogen)',opus:'Opus (stärkste Qualität, verbraucht mehr)',haiku:'Haiku (sehr schnell, günstig)'};
+const SUGG=[['anthropics/skills/skills/canvas-design','Grafiken & Poster gestalten'],['anthropics/skills/skills/claude-api','Mit der Claude-API programmieren'],['anthropics/skills/skills/algorithmic-art','Generative Kunst']];
+let D=null,S=null,TAB=localStorage.getItem('adminTab')||'team',AS=null;
+async function get(p){const r=await fetch(p);const j=await r.json();if(!r.ok)throw new Error(j.error||'Fehler');return j}
+async function post(p,d){const r=await fetch(p,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(d||{})});const j=await r.json();if(!r.ok)throw new Error(j.error||'Fehler');return j}
+function toast(t){const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),2600)}
+async function load(){const [a,s]=await Promise.all([get('/api/admin'),get('/api/settings')]);D=a;S=s.settings;render()}
+const TABS=[['team','Team'],['skills','Skills'],['settings','Einstellungen'],['assistant','Assistent']];
+function render(){
+ $('#tabs').innerHTML=TABS.map(([k,l])=>`<button role="tab" aria-selected="${TAB===k}" data-tab="${k}">${l}</button>`).join('');
+ $('#main').innerHTML={team:vTeam,skills:vSkills,settings:vSettings,assistant:vAssistant}[TAB]();
+ if(TAB==='assistant')assistRender();
+}
+/* ---------- Team ---------- */
+function vTeam(){
+ const t=D.team;
+ return `<div class="row sb" style="margin:6px 0 14px"><div class="mut">Hier legst du Abteilungen und Mitarbeiter an, änderst sie oder entlässt sie. Jede Änderung gilt sofort für den Chief of Staff.</div><div class="row"><button class="p" data-adddept>+ Neue Abteilung</button></div></div>`+
+ t.departments.map(d=>{const m=t.agents.filter(a=>a.dept===d.id);return `<section class="card dept" style="--c:${esc(d.color)}">
+  <div class="row sb"><div><b style="font-size:18px">${esc(d.name)}</b> <span class="mut">· ${m.length} Mitarbeiter${d.lead?' · Leitung: '+esc((t.agents.find(a=>a.slug===d.lead)||{}).name||''):''}</span></div>
+  <div class="row"><button class="s" data-addag="${esc(d.id)}">+ Mitarbeiter</button><button class="s" data-editdept="${esc(d.id)}">Abteilung ändern</button><button class="s d" data-deldept="${esc(d.id)}">Entfernen</button></div></div>
+  ${m.map(a=>`<div class="ag"><div><b>${esc(a.name)}</b>${a.lead?' <span class="tag">Leitung</span>':''} <span class="mut">· ${esc(a.title)}</span><div class="mut">${esc(a.description)}</div><div>${a.skills.map(s=>`<span class="tag">${esc(s)}</span>`).join('')||'<span class="mut">keine Skills</span>'}</div></div><div class="row"><button class="s" data-editag="${esc(a.slug)}">Bearbeiten</button><button class="s d" data-delag="${esc(a.slug)}">Entlassen</button></div></div>`).join('')||'<div class="mut" style="padding-top:8px">Noch keine Mitarbeiter.</div>'}
+ </section>`}).join('')+`<div class="card"><b>Chief of Staff</b> <span class="mut">· Hauptsitzung. Er nimmt deine Aufträge an und verteilt sie. Er ist kein Mitarbeiter in einer Abteilung und kann nicht entfernt werden.</span></div>`;
+}
+function agDialog(slug,deptId){
+ const t=D.team,a=slug?t.agents.find(x=>x.slug===slug):{slug:'',name:'',title:'',dept:deptId||t.departments[0].id,lead:false,description:'',role:'',tools:'Read, Write, Glob, Grep',model:'inherit',skills:[]};
+ const tools=a.tools.split(',').map(x=>x.trim());
+ $('#dc').innerHTML=`<h2 style="margin-top:0">${slug?'Mitarbeiter bearbeiten':'Neuer Mitarbeiter'}</h2>
+ <div class="grid"><div><label>Name</label><input id="f_name" value="${esc(a.name)}" placeholder="z. B. Videoeditor"></div><div><label>Titel (kurz)</label><input id="f_title" value="${esc(a.title)}" placeholder="z. B. Videos schneiden und untertiteln"></div>
+ <div><label>Abteilung</label><select id="f_dept">${t.departments.map(d=>`<option value="${esc(d.id)}" ${d.id===a.dept?'selected':''}>${esc(d.name)}</option>`).join('')}</select></div>
+ ${slug?'':`<div><label>Kürzel (klein, ohne Leerzeichen)</label><input id="f_slug" placeholder="z. B. videoeditor"></div>`}</div>
+ <label class="chk" style="margin-top:12px"><input type="checkbox" id="f_lead" ${a.lead?'checked':''}> Leitung der Abteilung</label>
+ <label>Wann soll der Chef ihn einsetzen? (ein Satz)</label><input id="f_desc" value="${esc(a.description)}">
+ <label>Aufgabe und Regeln (was er tut, wohin er Ergebnisse legt, was er nicht darf)</label><textarea id="f_role" rows="6">${esc(a.role)}</textarea>
+ <div class="grid"><div><label>Was darf er tun?</label>${D.tools.map(k=>`<label class="chk"><input type="checkbox" data-tool="${k}" ${tools.includes(k)?'checked':''}><span>${TOOLN[k][0]}${TOOLN[k][1]?`<small>${TOOLN[k][1]}</small>`:''}</span></label>`).join('')}</div>
+ <div><label>Modell</label><select id="f_model">${D.models.map(m=>`<option value="${m}" ${m===a.model?'selected':''}>${MODELN[m]||m}</option>`).join('')}</select>
+ <label style="margin-top:16px">Skills (Fähigkeiten)</label><div style="max-height:230px;overflow:auto">${D.skills.map(k=>`<label class="chk"><input type="checkbox" data-skill="${esc(k.name)}" ${a.skills.includes(k.name)?'checked':''}><span>${esc(k.name)}<small>${esc(k.description.slice(0,110))}</small></span></label>`).join('')}</div></div></div>
+ <div class="err" id="f_err"></div><div class="row" style="justify-content:flex-end;margin-top:12px"><button id="f_cancel">Abbrechen</button><button class="p" id="f_save">${slug?'Speichern':'Einstellen'}</button></div>`;
+ $('#dlg').showModal();$('#f_cancel').onclick=()=>$('#dlg').close();
+ $('#f_save').onclick=async()=>{
+  const v={name:$('#f_name').value,title:$('#f_title').value,dept:$('#f_dept').value,description:$('#f_desc').value,role:$('#f_role').value,model:$('#f_model').value,
+   tools:[...document.querySelectorAll('[data-tool]:checked')].map(x=>x.dataset.tool).join(', '),skills:[...document.querySelectorAll('[data-skill]:checked')].map(x=>x.dataset.skill)};
+  const lead=$('#f_lead').checked;
+  const op=slug?{op:'update_agent',slug,...v,...(lead&&!a.lead?{lead:true}:{})}:{op:'add_agent',slug:$('#f_slug').value.trim(),...v,lead};
+  try{await post('/api/team/apply',{ops:[op]});$('#dlg').close();toast(slug?'Gespeichert':'Mitarbeiter eingestellt');await load()}catch(e){$('#f_err').textContent=e.message}
+ };
+}
+function deptDialog(id){
+ const t=D.team,d=id?t.departments.find(x=>x.id===id):{id:'',name:'',color:'#2563eb',lead:''};
+ $('#dc').innerHTML=`<h2 style="margin-top:0">${id?'Abteilung ändern':'Neue Abteilung'}</h2>
+ <label>Name</label><input id="d_name" value="${esc(d.name)}" placeholder="z. B. Buchhaltung">
+ ${id?'':`<label>Kürzel (klein, ohne Leerzeichen)</label><input id="d_id" placeholder="z. B. buchhaltung">`}
+ <label>Farbe</label><input type="color" id="d_color" value="${esc(d.color)}">
+ ${id?`<label>Leitung</label><select id="d_lead">${t.agents.filter(a=>a.dept===id).map(a=>`<option value="${esc(a.slug)}" ${a.slug===d.lead?'selected':''}>${esc(a.name)}</option>`).join('')||'<option value="">(keine Mitarbeiter)</option>'}</select>`:''}
+ <div class="err" id="d_err"></div><div class="row" style="justify-content:flex-end;margin-top:12px"><button id="d_cancel">Abbrechen</button><button class="p" id="d_save">Speichern</button></div>`;
+ $('#dlg').showModal();$('#d_cancel').onclick=()=>$('#dlg').close();
+ $('#d_save').onclick=async()=>{const op=id?{op:'update_dept',id,name:$('#d_name').value,color:$('#d_color').value,...($('#d_lead')&&$('#d_lead').value?{lead:$('#d_lead').value}:{})}:{op:'add_dept',id:$('#d_id').value.trim(),name:$('#d_name').value,color:$('#d_color').value};
+  try{await post('/api/team/apply',{ops:[op]});$('#dlg').close();toast('Gespeichert');await load()}catch(e){$('#d_err').textContent=e.message}};
+}
+function confirmDlg(title,text,btn,fn){
+ $('#dc').innerHTML=`<h2 style="margin-top:0">${esc(title)}</h2><div>${text}</div><div class="err" id="c_err"></div><div class="row" style="justify-content:flex-end;margin-top:14px"><button id="c_no">Abbrechen</button><button class="p d" id="c_yes" style="background:var(--bad);border-color:var(--bad)">${esc(btn)}</button></div>`;
+ $('#dlg').showModal();$('#c_no').onclick=()=>$('#dlg').close();
+ $('#c_yes').onclick=async()=>{try{await fn();$('#dlg').close();await load()}catch(e){$('#c_err').textContent=e.message}};
+}
+/* ---------- Skills ---------- */
+function vSkills(){
+ const have=new Set(D.skills.map(s=>s.name));
+ return `<div class="card"><b>Skill installieren</b><div class="mut">Skills sind Anleitungen und Werkzeuge, die Mitarbeiter besser machen. Nur kostenlose Quellen mit Lizenz verwenden. Lies vor der Zuweisung die SKILL.md im Ordner <code>.claude/skills/</code>.</div>
+  <label>GitHub-Link oder besitzer/repo/pfad</label><div class="row"><input id="sk_in" style="flex:1;min-width:240px" placeholder="anthropics/skills/skills/canvas-design"><button class="p" id="sk_go">Installieren</button></div><div class="err" id="sk_err"></div>
+  <div class="row" style="margin-top:8px">${SUGG.filter(([p])=>!have.has(p.split('/').pop())).map(([p,l])=>`<button class="s" data-sugg="${esc(p)}" title="${esc(l)}">+ ${esc(p.split('/').pop())}</button>`).join('')}</div></div>`+
+ D.skills.map(s=>`<div class="card"><div class="row sb"><div><b>${esc(s.name)}</b> <span class="mut">${s.usedBy.length?'· genutzt von '+s.usedBy.map(esc).join(', '):'· von niemandem genutzt'}</span><div class="mut">${esc(s.description)}</div></div><button class="s d" data-delskill="${esc(s.name)}">Entfernen</button></div></div>`).join('');
+}
+/* ---------- Einstellungen ---------- */
+const PRE=[['Berlin',52.5,13.4],['Hamburg',53.55,10.0],['München',48.14,11.58],['Köln',50.94,6.96],['Frankfurt',50.11,8.68],['Wien',48.21,16.37],['Zürich',47.37,8.54]];
+function vSettings(){
+ const f=S.firma,c=S.claude,b=S.buero,F=(k,l,ph)=>`<div><label>${l}</label><input data-f="${k}" value="${esc(f[k])}" placeholder="${esc(ph||'')}"></div>`;
+ return `<div class="card"><b>Firma</b><div class="mut">Diese Angaben lesen die Mitarbeiter bei Kundenarbeit (Angebote, Texte, Rechtstexte).</div><div class="grid">${F('name','Firmenname')}${F('inhaber','Inhaber')}${F('standort','Standort')}${F('stundensatz','Stundensatz (netto)','z. B. 85 €')}${F('leistungen','Leistungen')}${F('zielkunden','Zielkunden')}${F('sprachen','Sprachen')}${F('stil','Stil und Tonalität')}${F('tools','Eingesetzte Tools')}</div></div>
+ <div class="card"><b>Claude</b><div class="grid"><div><label>Modell für Aufträge</label><select id="s_model">${[['','Standard von Claude Code'],['sonnet','Sonnet (schnell)'],['opus','Opus (stärker, verbraucht mehr)'],['haiku','Haiku (günstig)']].map(([v,l])=>`<option value="${v}" ${c.model===v?'selected':''}>${l}</option>`).join('')}</select></div>
+ <div><label>Gleichzeitige Aufträge (1 bis 6)</label><input id="s_runs" type="number" min="1" max="6" value="${esc(c.maxRuns)}"></div></div><div class="mut" style="margin-top:6px">Mehr gleichzeitige Aufträge verbrauchen dein Kontingent schneller.</div></div>
+ <div class="card"><b>Büro: Ort für Sonne und Mond</b><div class="mut">Sonne, Mond und Tageszeit im 3D-Büro richten sich nach diesem Ort.</div><div class="row" style="margin-top:6px">${PRE.map(([n,la,lo])=>`<button class="s" data-pre="${n}|${la}|${lo}">${n}</button>`).join('')}</div>
+ <div class="grid"><div><label>Ortsname</label><input id="s_ort" value="${esc(b.ortName)}"></div><div><label>Breitengrad</label><input id="s_lat" value="${esc(b.lat)}"></div><div><label>Längengrad</label><input id="s_lon" value="${esc(b.lon)}"></div></div></div>
+ <div class="card"><b>Sicherheit (fest eingestellt)</b><ul class="st"><li>Die Mitarbeiter veröffentlichen, versenden, deployen und kaufen nichts. Das entscheidest du mit „Freigeben“.</li><li>Sicherheitstests nur an eigenen Projekten oder mit deiner schriftlichen Freigabe.</li><li>Das Büro ist nur auf diesem PC erreichbar.</li></ul></div>
+ <div class="row"><button class="p" id="s_save">Einstellungen speichern</button><span id="s_msg" class="mut"></span></div>`;
+}
+/* ---------- Assistent ---------- */
+function vAssistant(){
+ return `<div class="card"><b>Einrichtungs-Assistent</b><div class="mut">Sag, was du im Team brauchst. Er schlägt nur Änderungen an Abteilungen, Mitarbeitern und Skills vor und erledigt nichts anderes. Du bestätigst, bevor etwas passiert.</div>
+ <div id="a_log"></div>
+ <label>Was brauchst du?</label><textarea id="a_in" rows="3" placeholder="z. B. Ich brauche jemanden für Videobearbeitung und Untertitel."></textarea>
+ <div class="row" style="margin-top:8px"><button class="p" id="a_go">Senden</button><button class="s" data-ex="Ich brauche einen Mitarbeiter für Videobearbeitung und Untertitel.">Videoeditor</button><button class="s" data-ex="Erstelle eine neue Abteilung Buchhaltung mit einem passenden Mitarbeiter.">Abteilung Buchhaltung</button><button class="s" data-ex="Gib dem SEO-Spezialisten den Skill xlsx.">Skill zuweisen</button></div><div class="err" id="a_err"></div></div>`;
+}
+function assistRender(){
+ const el=$('#a_log');if(!el)return;
+ el.innerHTML=(AS||[]).map(m=>m.me?`<div class="bub me">${esc(m.text)}</div>`:`<div class="bub ai">${m.running?'<span class="live">überlegt…</span>':esc(m.antwort||'')}${m.errs&&m.errs.length&&!m.running?`<div class="err">${m.errs.map(esc).join('<br>')}</div>`:''}${m.steps&&m.steps.length?`<div><b>Geplante Änderungen:</b><ul class="st">${m.steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ul></div>`:''}${m.ops&&m.ops.length&&!(m.errs||[]).length&&!m.done?`<div class="row"><button class="p" data-apply="${m.id}">Änderungen ausführen</button><button data-discard="${m.id}">Verwerfen</button></div>`:''}${m.done?'<div class="ok">✔ Ausgeführt</div>':''}</div>`).join('');
+}
+async function poll(id){
+ for(let i=0;i<150;i++){await new Promise(r=>setTimeout(r,1500));let a;try{a=await get('/api/assistant?id='+id)}catch{continue}
+  const m=AS.find(x=>x.id===id);if(!m)return;
+  if(a.status!=='running'){Object.assign(m,a,{running:false});assistRender();return}
+ }
+}
+/* ---------- Ereignisse ---------- */
+document.addEventListener('click',async e=>{
+ const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.tab){TAB=d.tab;localStorage.setItem('adminTab',TAB);render();return}
+ if(b.id==='home'){location.href='/';return}
+ if(b.id==='restart'){b.disabled=true;await post('/api/restart').catch(()=>{});b.textContent='Startet neu…';setTimeout(()=>location.reload(),3500);return}
+ if(b.id==='quit'){confirmDlg('Büro beenden?','Der Büro-Server wird gestoppt. Laufende Aufträge werden abgebrochen. Zum Starten nutze wieder die Verknüpfung „KI-Büro“.','Beenden',async()=>{await post('/api/shutdown').catch(()=>{});document.body.innerHTML='<p style="padding:40px;font:18px system-ui">Büro beendet. Du kannst dieses Fenster schließen.</p>'});return}
+ if(d.adddept!==undefined)return deptDialog();
+ if(d.addag)return agDialog(null,d.addag);
+ if(d.editag)return agDialog(d.editag);
+ if(d.editdept)return deptDialog(d.editdept);
+ if(d.delag){const a=D.team.agents.find(x=>x.slug===d.delag);return confirmDlg('Mitarbeiter entlassen?',`<b>${esc(a.name)}</b> wird aus dem Team entfernt (Datei in <code>.claude/agents</code> wird gelöscht). Offene Aufgaben müssen vorher erledigt sein.`,'Entlassen',()=>post('/api/team/apply',{ops:[{op:'remove_agent',slug:d.delag}]}))}
+ if(d.deldept){const x=D.team.departments.find(y=>y.id===d.deldept);return confirmDlg('Abteilung entfernen?',`<b>${esc(x.name)}</b> wird entfernt. Die Abteilung muss leer sein.`,'Entfernen',()=>post('/api/team/apply',{ops:[{op:'remove_dept',id:d.deldept}]}))}
+ if(d.delskill){const s=D.skills.find(y=>y.name===d.delskill);return confirmDlg('Skill entfernen?',`<b>${esc(s.name)}</b> wird gelöscht${s.usedBy.length?' und bei '+s.usedBy.map(esc).join(', ')+' entfernt':''}.`,'Entfernen',()=>post('/api/team/apply',{ops:[{op:'remove_skill',name:d.delskill}]}))}
+ if(b.id==='sk_go'||d.sugg){const spec=d.sugg||$('#sk_in').value;b.disabled=true;$('#sk_err').textContent='';const inst=async tz=>{try{const r=await post('/api/skill-install',{spec,trotzdem:tz});toast('Skill installiert');await load()}catch(er){b.disabled=false;if(/Risiko-Wert/.test(er.message)&&!tz){$('#sk_err').textContent='';confirmDlg('Skill hat einen hohen Risiko-Wert','<pre style="white-space:pre-wrap;max-height:260px;overflow:auto;font-size:12px">'+esc(er.message)+'</pre>','Trotzdem installieren',()=>{b.disabled=true;return inst(true)})}else $('#sk_err').textContent=er.message}};await inst(false);return}
+ if(d.pre){const [n,la,lo]=d.pre.split('|');$('#s_ort').value=n;$('#s_lat').value=la;$('#s_lon').value=lo;return}
+ if(b.id==='s_save'){const firma={};document.querySelectorAll('[data-f]').forEach(i=>firma[i.dataset.f]=i.value);
+  try{const r=await post('/api/settings',{firma,claude:{model:$('#s_model').value,maxRuns:$('#s_runs').value},buero:{ortName:$('#s_ort').value,lat:$('#s_lat').value,lon:$('#s_lon').value}});S=r.settings;$('#s_msg').textContent='';toast('Gespeichert')}catch(er){$('#s_msg').textContent=er.message;$('#s_msg').className='err'}return}
+ if(d.ex){$('#a_in').value=d.ex;return}
+ if(b.id==='a_go'){const t=$('#a_in').value.trim();if(!t)return;$('#a_err').textContent='';b.disabled=true;AS=AS||[];
+  try{const a=await post('/api/assistant',{text:t});AS.push({me:true,text:t});AS.push({id:a.id,running:true});$('#a_in').value='';assistRender();poll(a.id)}catch(er){$('#a_err').textContent=er.message}b.disabled=false;return}
+ if(d.apply){const m=AS.find(x=>x.id===d.apply);b.disabled=true;try{await post('/api/team/apply',{ops:m.ops});m.done=true;assistRender();toast('Ausgeführt');const [a2,s2]=await Promise.all([get('/api/admin'),get('/api/settings')]);D=a2}catch(er){m.errs=[er.message];assistRender()}return}
+ if(d.discard){const m=AS.find(x=>x.id===d.discard);m.ops=[];m.steps=[];assistRender();return}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.ctrlKey&&e.target.id==='a_in')$('#a_go').click()});
+load().catch(e=>{$('#main').innerHTML=`<div class="card err">Verwaltung konnte nicht geladen werden: ${esc(e.message)}</div>`});
+</script>
+</body>
+</html>

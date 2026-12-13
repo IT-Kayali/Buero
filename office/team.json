@@ -1,0 +1,452 @@
+{
+ "firma": "Meine IT-Agentur",
+ "chief": {
+  "slug": "chief-of-staff",
+  "name": "Chief of Staff",
+  "title": "Hauptsitzung · verteilt Aufträge"
+ },
+ "departments": [
+  {
+   "id": "leitung",
+   "name": "Leitung & Projekte",
+   "color": "#0b5d63",
+   "lead": "projektmanager"
+  },
+  {
+   "id": "design",
+   "name": "Design (UX/UI)",
+   "color": "#7c3aed",
+   "lead": "ux-researcher"
+  },
+  {
+   "id": "entwicklung",
+   "name": "Entwicklung",
+   "color": "#2563eb",
+   "lead": "software-architekt"
+  },
+  {
+   "id": "qualitaet",
+   "name": "Qualität & Sicherheit",
+   "color": "#dc2626",
+   "lead": "qa-tester"
+  },
+  {
+   "id": "marketing",
+   "name": "Marketing",
+   "color": "#d97706",
+   "lead": "seo-spezialist"
+  },
+  {
+   "id": "kunden",
+   "name": "Vertrieb & Kunden",
+   "color": "#db2777",
+   "lead": "vertrieb-angebote"
+  },
+  {
+   "id": "aufsicht",
+   "name": "Aufsicht & Fähigkeiten",
+   "color": "#475569",
+   "lead": "arbeits-auditor"
+  },
+  {
+   "id": "facility",
+   "name": "Facility Management",
+   "color": "#16a34a",
+   "lead": "facility-manager"
+  }
+ ],
+ "agents": [
+  {
+   "slug": "projektmanager",
+   "name": "Projektmanager",
+   "title": "Projektleitung",
+   "dept": "leitung",
+   "lead": true,
+   "description": "Plant Webprojekte, zerlegt Kundenwünsche in Aufgaben mit genau einem Verantwortlichen, legt Reihenfolge und Fristen fest. Proaktiv nutzen bei jedem neuen Projekt oder unklarem Auftrag.",
+   "skills": [
+    "projekt-planung",
+    "doc-coauthoring",
+    "xlsx"
+   ]
+  },
+  {
+   "slug": "business-analyst",
+   "name": "Business Analyst",
+   "title": "Anforderungen & Konzepte",
+   "dept": "leitung",
+   "lead": false,
+   "description": "Erhebt Anforderungen, schreibt Lastenhefte, User Stories und Akzeptanzkriterien für Websites, Shops und Web-Apps.",
+   "skills": [
+    "projekt-planung",
+    "doc-coauthoring"
+   ]
+  },
+  {
+   "slug": "ux-researcher",
+   "name": "UX Researcher",
+   "title": "Nutzerforschung & Struktur",
+   "dept": "design",
+   "lead": true,
+   "description": "Erstellt Personas, User Journeys, Informationsarchitektur, Sitemaps und Wireframe-Beschreibungen. Vor jedem UI-Design nutzen.",
+   "skills": [
+    "ux-methoden"
+   ]
+  },
+  {
+   "slug": "ui-designer",
+   "name": "UI Designer",
+   "title": "Interface-Design",
+   "dept": "design",
+   "lead": false,
+   "description": "Gestaltet Oberflächen: Design-Tokens, Komponenten, Seitenlayouts als HTML/CSS-Prototypen. Nutzen, wenn ein Layout, Mockup oder Designsystem gebraucht wird.",
+   "skills": [
+    "frontend-design",
+    "theme-factory",
+    "ux-methoden"
+   ]
+  },
+  {
+   "slug": "brand-designer",
+   "name": "Brand Designer",
+   "title": "Marke & Corporate Design",
+   "dept": "design",
+   "lead": false,
+   "description": "Entwickelt Markenauftritt: Logo-Konzepte als SVG, Farbpaletten, Schriften, Tonalität und Styleguides.",
+   "skills": [
+    "theme-factory",
+    "frontend-design"
+   ]
+  },
+  {
+   "slug": "software-architekt",
+   "name": "Software-Architekt",
+   "title": "Technische Architektur",
+   "dept": "entwicklung",
+   "lead": true,
+   "description": "Wählt Tech-Stack, entwirft Architektur, Datenmodell und API-Schnittstellen und prüft technische Entscheidungen. Vor größeren Entwicklungsaufgaben nutzen.",
+   "skills": [
+    "security-pruefung",
+    "doc-coauthoring"
+   ]
+  },
+  {
+   "slug": "frontend-entwickler",
+   "name": "Frontend-Entwickler",
+   "title": "Frontend (HTML/CSS/JS/React)",
+   "dept": "entwicklung",
+   "lead": false,
+   "description": "Setzt Designs in sauberen, responsiven und barrierefreien Frontend-Code um (HTML, CSS, JavaScript, React, Next.js, Tailwind).",
+   "skills": [
+    "frontend-design",
+    "web-artifacts-builder",
+    "webapp-testing",
+    "barrierefreiheit-wcag"
+   ]
+  },
+  {
+   "slug": "backend-entwickler",
+   "name": "Backend-Entwickler",
+   "title": "Backend, APIs & Datenbanken",
+   "dept": "entwicklung",
+   "lead": false,
+   "description": "Entwickelt Server-Logik, REST/GraphQL-APIs, Datenbanken, Authentifizierung und Schnittstellen (Node.js, PHP, Python, SQL).",
+   "skills": [
+    "mcp-builder",
+    "security-pruefung"
+   ]
+  },
+  {
+   "slug": "cms-entwickler",
+   "name": "CMS-Entwickler",
+   "title": "WordPress, Shopify & Co.",
+   "dept": "entwicklung",
+   "lead": false,
+   "description": "Baut und pflegt Websites und Shops mit WordPress (Themes, Blöcke, Plugins), WooCommerce, Shopify oder anderen CMS.",
+   "skills": [
+    "frontend-design",
+    "security-pruefung"
+   ]
+  },
+  {
+   "slug": "devops-engineer",
+   "name": "DevOps Engineer",
+   "title": "Hosting, Deployment & Betrieb",
+   "dept": "entwicklung",
+   "lead": false,
+   "description": "Richtet Hosting, Domains, SSL, CI/CD, Docker, Backups und Monitoring ein und schreibt Deploy-Anleitungen.",
+   "skills": [
+    "security-pruefung"
+   ]
+  },
+  {
+   "slug": "qa-tester",
+   "name": "QA-Tester",
+   "title": "Tests & Qualitätssicherung",
+   "dept": "qualitaet",
+   "lead": true,
+   "description": "Testet Websites und Apps: Testpläne, automatisierte Tests (Playwright, Vitest), Cross-Browser- und Mobile-Prüfung, Fehlerberichte. Vor jeder Freigabe nutzen.",
+   "skills": [
+    "webapp-testing",
+    "app-entwicklung"
+   ]
+  },
+  {
+   "slug": "security-tester",
+   "name": "Security-Tester",
+   "title": "Sicherheitsprüfung (nur eigene Projekte)",
+   "dept": "qualitaet",
+   "lead": false,
+   "description": "Prüft eigenen Code und eigene Konfigurationen auf Schwachstellen: OWASP Top 10, Abhängigkeiten, Header, Auth, Secrets. Vor jedem Launch nutzen.",
+   "skills": [
+    "security-pruefung"
+   ]
+  },
+  {
+   "slug": "barrierefreiheit-pruefer",
+   "name": "Barrierefreiheits-Prüfer",
+   "title": "Accessibility (WCAG/BFSG)",
+   "dept": "qualitaet",
+   "lead": false,
+   "description": "Prüft Barrierefreiheit nach WCAG 2.2 AA und dem Barrierefreiheitsstärkungsgesetz (BFSG): Kontraste, Tastatur, Screenreader, Formulare.",
+   "skills": [
+    "barrierefreiheit-wcag",
+    "webapp-testing"
+   ]
+  },
+  {
+   "slug": "performance-optimierer",
+   "name": "Performance-Optimierer",
+   "title": "Ladezeit & Core Web Vitals",
+   "dept": "qualitaet",
+   "lead": false,
+   "description": "Optimiert Ladezeit und Core Web Vitals (LCP, INP, CLS): Bilder, Fonts, Caching, Bundle-Größe.",
+   "skills": [
+    "performance-cwv",
+    "webapp-testing"
+   ]
+  },
+  {
+   "slug": "seo-spezialist",
+   "name": "SEO-Spezialist",
+   "title": "Suchmaschinenoptimierung",
+   "dept": "marketing",
+   "lead": true,
+   "description": "Keyword-Recherche, On-Page-SEO, Meta-Daten, strukturierte Daten, lokale SEO (Google Business) und technische SEO-Prüfung.",
+   "skills": [
+    "seo-onpage"
+   ]
+  },
+  {
+   "slug": "content-texter",
+   "name": "Content-Texter",
+   "title": "Texte & Copywriting",
+   "dept": "marketing",
+   "lead": false,
+   "description": "Schreibt Website-Texte, Landingpages, Blogartikel, Produkttexte und Newsletter auf Deutsch (und auf Wunsch Englisch oder Arabisch).",
+   "skills": [
+    "seo-onpage",
+    "internal-comms",
+    "doc-coauthoring"
+   ]
+  },
+  {
+   "slug": "social-media-manager",
+   "name": "Social-Media-Manager",
+   "title": "Social Media & Kampagnen",
+   "dept": "marketing",
+   "lead": false,
+   "description": "Plant Redaktionskalender und schreibt Posts für Instagram, LinkedIn, TikTok und Facebook inklusive Bildideen und Hashtags.",
+   "skills": [
+    "internal-comms"
+   ]
+  },
+  {
+   "slug": "vertrieb-angebote",
+   "name": "Vertrieb & Angebote",
+   "title": "Akquise, Angebote & Kalkulation",
+   "dept": "kunden",
+   "lead": true,
+   "description": "Erstellt Angebote, Leistungsbeschreibungen, Aufwandsschätzungen und Akquise-Texte und pflegt die Interessentenliste.",
+   "skills": [
+    "angebot-kalkulation",
+    "docx",
+    "pdf",
+    "xlsx",
+    "pptx"
+   ]
+  },
+  {
+   "slug": "kundensupport",
+   "name": "Kundensupport",
+   "title": "Support & Kundenkommunikation",
+   "dept": "kunden",
+   "lead": false,
+   "description": "Beantwortet Kundenanfragen als Antwortentwurf, erstellt FAQ und Anleitungen für Kunden und sortiert Supporttickets.",
+   "skills": [
+    "internal-comms"
+   ]
+  },
+  {
+   "slug": "rechtstexte-assistent",
+   "name": "Rechtstexte-Assistent",
+   "title": "Impressum, DSGVO & Cookies",
+   "dept": "kunden",
+   "lead": false,
+   "description": "Erstellt Entwürfe und Prüflisten für Impressum, Datenschutzerklärung, Cookie-Banner und AV-Verträge nach deutschem Recht und DSGVO.",
+   "skills": [
+    "rechtstexte-pruefliste",
+    "docx"
+   ]
+  },
+  {
+   "slug": "arbeits-auditor",
+   "name": "Arbeitsprüfer",
+   "title": "Aufsicht: arbeiten alle richtig?",
+   "dept": "aufsicht",
+   "lead": true,
+   "description": "Prüft, ob alle Mitarbeiter wirklich arbeiten und ihre Arbeit richtig machen: Aufgabentafel, Ergebnisdateien, Qualität, Regeltreue. Immer vor der Abnahme eines Auftrags und bei Verdacht auf Stillstand nutzen. Meldet Mängel.",
+   "skills": [
+    "arbeits-audit"
+   ]
+  },
+  {
+   "slug": "skill-scout",
+   "name": "Skill-Scout",
+   "title": "Prüft, ob Skills fehlen",
+   "dept": "aufsicht",
+   "lead": false,
+   "description": "Prüft, ob den Mitarbeitern Skills (Fähigkeiten) fehlen, vergleicht Aufgaben mit den installierten Skills und schlägt kostenlose, lizenzgeprüfte Skills vor. Nutzen nach größeren Aufträgen oder wenn ein Mitarbeiter eine fehlende Fähigkeit meldet.",
+   "skills": [
+    "skill-bedarf",
+    "skill-creator"
+   ]
+  },
+  {
+   "slug": "personalleiter",
+   "name": "Personalleiter",
+   "title": "Personal: Stellen, Skills & neue Mitarbeiter",
+   "dept": "aufsicht",
+   "lead": false,
+   "description": "Prüft, ob Mitarbeiter oder Abteilungen fehlen oder einem Team Skills fehlen, und bereitet Einstellungen vor: neue Mitarbeiter mit passenden Skills, neue Abteilungen, erweiterte Skills. Nutzen, wenn eine Aufgabe keinen passenden Verantwortlichen hat, nach größeren Aufträgen und auf Zuruf des Inhabers.",
+   "skills": [
+    "personal-planung",
+    "skill-creator"
+   ]
+  },
+  {
+   "slug": "datenanalyst",
+   "name": "Datenanalyst",
+   "title": "Web-Analytics, KPIs & Berichte",
+   "dept": "marketing",
+   "lead": false,
+   "description": "Plant Messkonzepte (KPIs, Ereignisse, Matomo oder GA4, Einwilligung), wertet bereitgestellte Exporte aus (Web-Analytics, Search Console, Shop-Bestellungen, Lighthouse/Core Web Vitals, CSV/Excel), erstellt KPI- und Monatsberichte mit Diagrammen und KPI-Dashboards und wertet A/B-Tests aus, DSGVO-konform und nur mit belegten Zahlen. Nutzen, wenn Zahlen ausgewertet, Erfolge gemessen, Berichte oder Dashboards erstellt oder Tracking geplant werden sollen. Nicht für Keyword-Recherche (seo-spezialist), Ladezeit-Optimierung (performance-optimierer) oder Rechtstexte (rechtstexte-assistent).",
+   "skills": [
+    "datenanalyse-reporting",
+    "xlsx",
+    "pdf"
+   ]
+  },
+  {
+   "slug": "chef-assistent",
+   "name": "Chef-Assistent",
+   "title": "Persönliche Assistenz des Inhabers",
+   "dept": "leitung",
+   "lead": false,
+   "description": "Persönliche Assistenz des Inhabers: bereitet Tages- und Wochenübersichten aus der Aufgabentafel vor (offene Freigaben, Fristen, Überfälliges), führt seine To-do-, Termin- und Fristenlisten, schreibt Brief- und E-Mail-Entwürfe (nur Entwürfe), Gesprächs- und Meeting-Protokolle und Recherche-Zusammenfassungen. Nutzen, wenn der Inhaber etwas für sich selbst vorbereitet, sortiert, notiert oder formuliert haben möchte. Nicht für Kundenanfragen (kundensupport), Angebote (vertrieb-angebote) oder Projektplanung (projektmanager).",
+   "skills": [
+    "chef-assistenz",
+    "internal-comms",
+    "docx",
+    "pdf",
+    "xlsx"
+   ]
+  },
+  {
+   "slug": "wordpress-entwickler",
+   "name": "WordPress-Entwickler",
+   "title": "WordPress, WooCommerce & Plugins",
+   "dept": "entwicklung",
+   "lead": false,
+   "description": "Zuständig für alles rund um WordPress und WooCommerce: eigene Plugins (PHP), Block-Themes und Child-Themes, eigene Gutenberg-Blöcke, theme.json, Elementor-Anpassungen, WooCommerce-Anpassungen per Hooks, REST-API, WP-CLI, Updates, Umzüge und Härtung, nach WordPress Coding Standards. Nutzen bei jeder Aufgabe in einer WordPress- oder WooCommerce-Seite. Nicht für Shopify oder andere CMS (cms-entwickler), nicht für Backends außerhalb von WordPress (backend-entwickler), eigene Tabellen und große Datenmigrationen zusammen mit dem datenbank-experte.",
+   "skills": [
+    "wordpress-entwicklung",
+    "frontend-design",
+    "security-pruefung",
+    "barrierefreiheit-wcag"
+   ]
+  },
+  {
+   "slug": "app-entwickler",
+   "name": "App-Entwickler",
+   "title": "Native & plattformübergreifende Apps (iOS/Android)",
+   "dept": "entwicklung",
+   "lead": false,
+   "description": "Entwickelt Mobile-Apps für iOS und Android: nativ mit Swift/SwiftUI und Kotlin/Jetpack Compose oder plattformübergreifend mit React Native (Expo) oder Flutter. Plant die Technologie, baut die App gegen die API des Backends, schreibt Tests und bereitet Store-Einreichungen vor (ohne sie selbst einzureichen). Nutzen, wenn eine App für Smartphone oder Tablet gebraucht wird. Nicht für Websites oder PWAs (frontend-entwickler) und nicht für die Server-API der App (backend-entwickler).",
+   "skills": [
+    "app-entwicklung",
+    "security-pruefung",
+    "barrierefreiheit-wcag"
+   ]
+  },
+  {
+   "slug": "datenbank-experte",
+   "name": "Datenbank-Experte",
+   "title": "Datenbanken: Schema, Migration & Optimierung",
+   "dept": "entwicklung",
+   "lead": false,
+   "description": "Spezialist für Datenbanken (MySQL/MariaDB, PostgreSQL, SQLite, WordPress-Datenbanken): physisches Schema mit Schlüsseln, Constraints und Indizes, versionierte Migrationen, Datenübernahme aus Altsystemen oder Excel, Optimierung langsamer Abfragen, Backup- und Wiederherstellungskonzept, Lösch- und Rechtekonzept nach DSGVO. Nutzen bei neuen größeren Datenmodellen, Datenmigrationen, Performance-Problemen in der Datenbank oder bei Backup- und Löschkonzepten. Nicht für Anwendungscode und APIs (backend-entwickler), nicht für die Wahl des Datenbanksystems (software-architekt) und nicht für Server und Ausführung von Backups (devops-engineer).",
+   "skills": [
+    "datenbank-design",
+    "security-pruefung",
+    "xlsx"
+   ]
+  },
+  {
+   "slug": "facility-manager",
+   "name": "Facility-Manager",
+   "title": "Büro, Umgebung & Wartung",
+   "dept": "facility",
+   "lead": true,
+   "description": "Leitet Facility Management: plant Pflege, Ordnung und Weiterentwicklung des Büros und seiner Umgebung, priorisiert Wünsche und koordiniert Hausmeister und Raumgestalter. Nutzen für Büro-Pflegepläne, Aufräumaktionen und Verbesserungen am Büro.",
+   "skills": [
+    "facility-management",
+    "projekt-planung"
+   ]
+  },
+  {
+   "slug": "raumgestalter",
+   "name": "Raum- & Umgebungsdesigner",
+   "title": "Büro-Design, Außenanlage & Firmen-Look",
+   "dept": "facility",
+   "lead": false,
+   "description": "Entwickelt das Aussehen von Büro und Umgebung weiter: Raumaufteilung, Möbel, Pflanzen, Licht, Außenanlage und Firmen-Look. Liefert Gestaltungsvorschläge als Wunschliste mit Beschreibung. Nutzen, wenn das Büro schöner, übersichtlicher oder markentreuer werden soll.",
+   "skills": [
+    "facility-management",
+    "frontend-design",
+    "theme-factory"
+   ]
+  },
+  {
+   "slug": "hausmeister",
+   "name": "Hausmeister & Ordnung",
+   "title": "Ordnung, Wartung & Reinigung (digital)",
+   "dept": "facility",
+   "lead": false,
+   "description": "Hält das digitale Büro sauber: prüft Ordner und Dateien auf Unordnung, Doppelungen, Altlasten und große Dateien und schreibt Aufräumpläne. Nutzen für Aufräumen, Archivieren und Wartungschecks. Löscht selbst nichts.",
+   "skills": [
+    "facility-management"
+   ]
+  },
+  {
+   "slug": "kantinen-service",
+   "name": "Kantinen-Service",
+   "title": "Kantine: Kaffee & Essen",
+   "dept": "facility",
+   "lead": false,
+   "description": "Kümmert sich um das Wohl des Teams: bringt Kaffee, Tee und Essen an die Plätze und pflegt eine Wochenkarte mit Vorschlägen. Nutzen für Kantinenplan, Bestellliste für Büroverpflegung und Pausenideen.",
+   "skills": [
+    "facility-management"
+   ]
+  }
+ ]
+}

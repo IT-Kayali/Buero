@@ -1,0 +1,31 @@
+# Laufzeitdaten (privat)
+office/board.json
+office/board.json.lock
+office/inbox/
+office/data/
+KI-Buero-log.txt
+.env
+.env.*
+node_modules/
+
+# Arbeitsergebnisse und Kundenprojekte bleiben lokal
+arbeit/*
+!arbeit/_intern/
+arbeit/_intern/*
+!arbeit/_intern/.gitkeep
+projekte/*
+!projekte/.gitkeep
+
+# Skills von Dritten (Anthropic u. a.) werden separat installiert, siehe README
+.claude/skills/docx/
+.claude/skills/pdf/
+.claude/skills/pptx/
+.claude/skills/xlsx/
+.claude/skills/doc-coauthoring/
+.claude/skills/frontend-design/
+.claude/skills/internal-comms/
+.claude/skills/mcp-builder/
+.claude/skills/skill-creator/
+.claude/skills/theme-factory/
+.claude/skills/web-artifacts-builder/
+.claude/skills/webapp-testing/

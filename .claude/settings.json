@@ -1,0 +1,53 @@
+{
+  "permissions": {
+    "allow": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Edit(./arbeit/**)",
+      "Write(./arbeit/**)",
+      "Edit(./projekte/**)",
+      "Write(./projekte/**)",
+      "Bash(node office/board.mjs:*)",
+      "WebSearch"
+    ],
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Edit(./.claude/**)",
+      "Write(./.claude/**)",
+      "Edit(./office/*.mjs)",
+      "Write(./office/*.mjs)",
+      "Edit(./office/public/**)",
+      "Write(./office/public/**)",
+      "Edit(./office/board.json)",
+      "Write(./office/board.json)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/office/hook.mjs\" pre",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Task|Agent",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/office/hook.mjs\" stop",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}
