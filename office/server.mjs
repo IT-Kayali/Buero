@@ -291,6 +291,7 @@ http.createServer(async (req, res) => {
     }
     if (req.method === 'GET' && url.pathname === '/api/messages') return json(res, 200, { messages: MS.listMessages() });
     if (req.method === 'GET' && url.pathname === '/api/projects') return json(res, 200, { projects: MS.listProjects() });
+    if (req.method === 'GET' && url.pathname === '/api/ki') { const l = MS.kiList(); return json(res, 200, { open: l.filter(e => e.status !== 'erledigt').length, inWork: l.filter(e => e.status === 'in Arbeit').length, total: l.length }); }
     if (req.method === 'GET' && url.pathname === '/api/ratings') return json(res, 200, { ratings: MS.ratingStats(), byTask: Object.fromEntries(MS.listRatings().entries.filter(e => e.task).map(e => [e.task, e.stars])) });
     if (req.method === 'GET' && url.pathname === '/api/files') return json(res, 200, { files: MS.listDir(String(url.searchParams.get('dir') || '')) });
     if (req.method === 'GET' && url.pathname === '/api/personal') return json(res, 200, { items: personalList() });
@@ -327,7 +328,7 @@ http.createServer(async (req, res) => {
         if (thread === 'ki') {
           MS.addMessage({ thread: 'ki', from: 'chef', text: shown, files });
           const e = MS.kiAdd(shown, files);
-          const m = MS.addMessage({ thread: 'ki', from: 'ki', kind: 'ki', text: 'Angenommen (' + e.id + '). Sag mir im Claude-Chat „Arbeite meine Büro-Anfragen ab“. Dann hole ich sie von deinem PC, setze sie um und melde mich hier mit dem Ergebnis.' });
+          const m = MS.addMessage({ thread: 'ki', from: 'ki', kind: 'ki', text: '📥 Gespeichert, noch nicht bearbeitet. Im Hintergrund läuft dazu nichts. Sobald du im Claude-Chat „Arbeite meine Büro-Anfragen ab“ sagst, wird sie erledigt und das Ergebnis steht hier.' });
           return json(res, 200, { id: e.id, thread, message: m.id });
         }
         let to = thread, ctx = '';

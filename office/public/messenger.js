@@ -80,6 +80,7 @@ function renderList() {
 function renderHead() {
   const c = info(S.thread) || info('chief'); const m = mute.has(c.id);
   let sub = c.title;
+  if (c.type === 'ki') sub = S.ki ? (S.ki.open ? `${S.ki.open} Anfrage${S.ki.open === 1 ? '' : 'n'} warten auf Bearbeitung in Claude` + (S.ki.inWork ? ` (${S.ki.inWork} in Arbeit)` : '') : 'Keine offenen Anfragen') : c.title;
   if (c.type === 'agent') { const st = K.B.agents[c.slug] || {}; sub = K.working(c.slug) ? 'arbeitet: ' + (st.task || '…') : c.title + ' · ' + (c.d ? c.d.name : '') }
   $('#k-head').innerHTML = `<button class="ib back" data-back-list aria-label="Zurück">←</button>${av(c)}<div class="tt" data-drawer><b>${esc(c.name)}</b><span>${esc(sub)}</span></div><button class="ib" data-mute title="${m ? 'Stumm aufheben' : 'Stumm schalten'}" aria-pressed="${m}">${m ? '🔕' : '🔔'}</button><button class="ib" data-drawer title="Profil" aria-pressed="${S.drawer}">ⓘ</button>`;
   const hints = { agent: `Direkt an ${c.name}. Der Auftrag läuft über Claude Code.`, chief: 'Der Chef verteilt deinen Auftrag an die passenden Abteilungen und meldet sich mit dem Ergebnis.', dept: 'Geht an die Abteilungsleitung, die das Team koordiniert.', project: 'Projektauftrag: Der Chef beachtet die Beteiligten und legt Ergebnisse unter arbeit/' + (c.p ? c.p.id : '') + ' ab.', all: 'Gruppenchat mit allen Mitarbeitern. Neue Mitarbeiter sind automatisch dabei. Der Chef antwortet und holt nur die Beteiligten dazu.', ki: 'Wünsche an die Büro-Software. Sag mir danach im Claude-Chat: „Arbeite meine Büro-Anfragen ab“.' };
@@ -150,7 +151,7 @@ function toast(m) {
   b.onclick = () => { openMsgr(m.thread); b.remove() }; box.appendChild(b); while (box.children.length > 3) box.firstChild.remove(); setTimeout(() => b.remove(), 7000);
 }
 function onMsg(m) {
-  if (S.msgs.some(x => x.id === m.id)) return; S.msgs.push(m);
+  if (S.msgs.some(x => x.id === m.id)) return; S.msgs.push(m); if (m.thread === 'ki') loadKi();
   const here = S.open && S.thread === m.thread;
   if (here) { markRead(); soft() } else if (m.from !== 'chef') { if (!mute.has(m.thread)) { toast(m); beep() } soft() }
   renderBadge();
@@ -160,6 +161,7 @@ async function loadAll() {
   S.msgs = a.messages || []; S.proj = b.projects || []; S.rate = c.ratings || {}; S.byTask = c.byTask || {};
   const ids = new Set(S.msgs.map(m => m.thread)); for (const t of ids) if (!read[t]) { const ms = msgsOf(t); read[t] = new Date(Date.parse(ms[ms.length - 1].at) + 1).toISOString() } saveRead();
 }
+const loadKi = () => fetch('/api/ki').then(r => r.json()).then(j => { S.ki = j; if (S.open && S.thread === 'ki') renderHead(); }).catch(() => {});
 const reloadRatings = () => fetch('/api/ratings').then(r => r.json()).then(c => { S.rate = c.ratings || {}; S.byTask = c.byTask || {}; soft() }).catch(() => {});
 async function upload(files) {
   for (const f of [...files]) {
@@ -247,7 +249,7 @@ function connect() {
 async function init() {
   const b = $('#msgb'); if (!b) return;
   try { await loadAll() } catch { return }
-  build(); b.style.display = ''; b.addEventListener('click', () => openMsgr()); connect(); renderBadge();
+  loadKi(); build(); b.style.display = ''; b.addEventListener('click', () => openMsgr()); connect(); renderBadge();
   K.messenger = { open: id => openMsgr(id), unread: totalUnread };
 }
 let tries = 0; const wait = setInterval(() => { if (K.DEMO) { clearInterval(wait); return } if (K.T && K.T.agents && K.T.agents.length) { clearInterval(wait); init() } else if (++tries > 80) clearInterval(wait) }, 250);
