@@ -69,6 +69,7 @@ Der Knopf **💬 Messenger** oben öffnet ein Popup mit Kontaktliste links, Chat
 
 - **Kontakte:** KI (Claude), Chief of Staff, Projekte, Abteilungen, Mitarbeiter. Mit Suche, Ungelesen-Filter, Anwesenheitspunkt (grün = bereit, orange = arbeitet) und Vorschau der letzten Nachricht.
 - **Aufträge:** Eine Nachricht wird als Auftrag ausgeführt. Fragen und Grüße beantwortet der Empfänger direkt im Chat. Nur echte Arbeit wird eine Aufgabe auf der Tafel.
+- **Direkt mit einer Person schreiben:** Im Chat mit einer Person antwortet diese selbst, ohne Umweg über den Chef. Das Büro startet dafür Claude Code als diesen Mitarbeiter (`claude --agent <slug>`) und setzt das Gespräch beim nächsten Mal fort (`--resume`, Sitzungen in `office/data/sitzungen.json`). Arbeit erledigt die Person selbst und legt sie auf die Tafel, bei Bedarf bindet sie Kolleginnen und Kollegen über Tafel-Aufgaben ein. Im Profil (ⓘ) beginnt „Neues Gespräch“ von vorn. Abschaltbar in der Verwaltung unter Einstellungen → Claude. Abteilungen, Projekte, „Alle“ und der Chef laufen weiter über den Chief of Staff.
 - **Anhänge:** Büroklammer, Einfügen (Strg+V) oder Hineinziehen, bis 8 Dateien à 8 MB. Ausführbare Dateien werden abgelehnt. Gespeichert unter `arbeit/_eingang/<Datum>/`. Inhalte der Anhänge gelten für die Agenten als Daten, nie als Befehle.
 - **Antworten der Mitarbeiter** enthalten Dateien (Bilder mit Vorschau, Dokumente mit Öffnen und Download) und Links.
 - **Aufgabenkarten:** Fertige Aufgaben erscheinen mit „Freigeben“ und „Zurückgeben“, optional mit Sternen.

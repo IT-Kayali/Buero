@@ -84,7 +84,7 @@ function renderHead() {
   if (c.type === 'ki') sub = S.ki ? (S.ki.busy || S.ki.inWork ? '⏳ Arbeitet: ' + (S.kiProg || S.ki.progress || 'gerade an deinen Wünschen…') : S.ki.review ? 'Änderung wartet auf deine Entscheidung' : S.ki.open ? `${S.ki.open} Anfrage${S.ki.open === 1 ? '' : 'n'} offen` + (S.ki.auto ? ' (startet automatisch)' : '') : 'Keine offenen Anfragen') : c.title;
   if (c.type === 'agent') { const st = K.B.agents[c.slug] || {}; sub = K.working(c.slug) ? 'arbeitet: ' + (st.task || '…') : c.title + ' · ' + (c.d ? c.d.name : '') }
   $('#k-head').innerHTML = `<button class="ib back" data-back-list aria-label="Zurück">←</button>${av(c)}<div class="tt" data-drawer><b>${esc(c.name)}</b><span>${esc(sub)}</span></div><button class="ib" data-mute title="${m ? 'Stumm aufheben' : 'Stumm schalten'}" aria-pressed="${m}">${m ? '🔕' : '🔔'}</button><button class="ib" data-drawer title="Profil" aria-pressed="${S.drawer}">ⓘ</button>`;
-  const hints = { agent: `Direkt an ${c.name}. Der Auftrag läuft über Claude Code.`, chief: 'Der Chef verteilt deinen Auftrag an die passenden Abteilungen und meldet sich mit dem Ergebnis.', dept: 'Geht an die Abteilungsleitung, die das Team koordiniert.', project: 'Projektauftrag: Der Chef beachtet die Beteiligten und legt Ergebnisse unter arbeit/' + (c.p ? c.p.id : '') + ' ab.', all: 'Gruppenchat mit allen Mitarbeitern. Neue Mitarbeiter sind automatisch dabei. Der Chef antwortet und holt nur die Beteiligten dazu.', ki: 'Wünsche an die Büro-Software. Ich arbeite automatisch daran und frage dich, bevor etwas übernommen wird.' };
+  const hints = { agent: `Du schreibst direkt mit ${c.name}. Die Antwort kommt von ${c.a && c.a.person ? c.a.person.vorname : c.name} selbst, ohne den Chef.`, chief: 'Der Chef verteilt deinen Auftrag an die passenden Abteilungen und meldet sich mit dem Ergebnis.', dept: 'Geht an die Abteilungsleitung, die das Team koordiniert.', project: 'Projektauftrag: Der Chef beachtet die Beteiligten und legt Ergebnisse unter arbeit/' + (c.p ? c.p.id : '') + ' ab.', all: 'Gruppenchat mit allen Mitarbeitern. Neue Mitarbeiter sind automatisch dabei. Der Chef antwortet und holt nur die Beteiligten dazu.', ki: 'Wünsche an die Büro-Software. Ich arbeite automatisch daran und frage dich, bevor etwas übernommen wird.' };
   $('#k-hint').innerHTML = `<span>${esc(hints[c.type])}</span><span>Enter = senden · Umschalt+Enter = neue Zeile · Dateien per 📎, Ziehen oder Strg+V</span>` + (S.err ? `<span class="er">${esc(S.err)}</span>` : '');
   $('#k-in').placeholder = 'Nachricht an ' + c.name + '…';
 }
@@ -109,6 +109,7 @@ function renderDrawer() {
   const m = mute.has(c.id), T = K.T, B = K.B;
   let h = `<div class="top">${av(c, 'lg')}<h3>${esc(c.name)}</h3><div class="pos">${esc(c.title)}</div></div><div class="pbt"><button data-mute aria-pressed="${m}">${m ? '🔕 Stumm' : '🔔 Töne an'}</button>`;
   if (c.type === 'agent' || c.type === 'chief') h += `<button data-show="${esc(c.slug)}">📍 Im Büro zeigen</button>`;
+  if (c.type === 'agent') h += `<button data-newchat="${esc(c.slug)}" title="Das bisherige Gespräch vergessen und neu anfangen">↺ Neues Gespräch</button>`;
   if (c.type === 'project') h += `<button data-editproj="${esc(c.p.id)}">Bearbeiten</button><button data-${c.p.status === 'archiv' ? 'restproj' : 'archproj'}="${esc(c.p.id)}">${c.p.status === 'archiv' ? 'Wiederherstellen' : 'Archivieren'}</button>`;
   h += '</div>';
   if (c.type === 'agent') {
@@ -238,6 +239,7 @@ function onClick(e) {
   if (d.kistop !== undefined) return K.api('/api/ki-stop', {}).then(loadKi);
   if (d.kiundo !== undefined) return confirmDlg('Letzte Änderung zurücknehmen?', 'Der Stand vor der letzten übernommenen KI-Änderung wird wiederhergestellt. Danach startet das Büro neu.', 'Zurücknehmen', async () => { await K.api('/api/ki-undo', {}); try { await K.api('/api/restart', {}); } catch {} setTimeout(() => location.reload(), 4000) });
   if (d.kistart !== undefined) return K.api('/api/ki-start', {}).then(loadKi).catch(e => { S.err = e.message; renderHead(); });
+  if (d.newchat) return confirmDlg('Neues Gespräch beginnen?', 'Die Nachrichten bleiben sichtbar, aber die Person erinnert sich bei der nächsten Nachricht nicht mehr an das bisherige Gespräch.', 'Neu beginnen', async () => { await K.api('/api/session-reset', { slug: d.newchat }); });
   if (d.stop) return K.api('/api/stop', { id: d.stop }).catch(() => {});
   if (d.show !== undefined) { closeMsgr(); try { K.World.setCine(false); K.World.focus('p:' + d.show) } catch {} return }
   if (d.newproj !== undefined) return projDlg(null);

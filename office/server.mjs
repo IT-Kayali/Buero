@@ -23,7 +23,7 @@ fs.mkdirSync(DATA, { recursive: true });
 const SETTINGS = path.join(DATA, 'settings.json'), RUNFILE = path.join(DATA, 'runs.json');
 const DEFAULTS = {
   firma: { name: '', inhaber: '', standort: '', leistungen: 'Webdesign, Webentwicklung, Online-Shops, SEO, Wartung', zielkunden: '', stundensatz: '', sprachen: 'Deutsch, Englisch, Arabisch', stil: '', tools: '' },
-  claude: { model: '', maxRuns: 3 },
+  claude: { model: '', maxRuns: 3, direkt: true },
   buero: { sound: false, ortName: 'Berlin', lat: 52.5, lon: 13.4, tagesablauf: true, beginn: '08:00', mittag: '12:30', ende: '17:30', grafik: 'hoch' },
 };
 const FIRMA_LABELS = { name: 'Firmenname', inhaber: 'Inhaber', standort: 'Standort', leistungen: 'Leistungen', zielkunden: 'Zielkunden', stundensatz: 'Stundensatz (netto)', sprachen: 'Sprachen', stil: 'Stil und Tonalität', tools: 'Eingesetzte Tools' };
@@ -47,6 +47,7 @@ function saveSettings(inp) {
   for (const k of Object.keys(FIRMA_LABELS)) if (inp.firma && inp.firma[k] !== undefined) n.firma[k] = str(inp.firma[k]);
   if (inp.claude) {
     if (inp.claude.model !== undefined) { if (!['', ...MODELS.filter(m => m !== 'inherit')].includes(inp.claude.model)) throw new Error('Modell ungültig'); n.claude.model = inp.claude.model; }
+    if (inp.claude.direkt !== undefined) n.claude.direkt = !!inp.claude.direkt;
     if (inp.claude.maxRuns !== undefined) { const v = Math.round(+inp.claude.maxRuns); if (!(v >= 1 && v <= 6)) throw new Error('Gleichzeitige Aufträge: 1 bis 6'); n.claude.maxRuns = v; }
   }
   if (inp.buero) {
@@ -117,22 +118,54 @@ function buildPrompt(to, text, ctx = '') {
   return `Auftrag vom Inhaber direkt an ${persona(a)}, Subagent ${a.slug}:\n\n${text}\n\nBei echter Arbeit: Lege dafür eine Aufgabe auf der Tafel an (Verantwortlicher: ${a.slug}) und rufe den Subagenten ${a.slug} mit dem Agent-Tool auf. Wenn er Arbeit an Kollegen übergibt, leite sie nach CLAUDE.md weiter. Ist es nur eine Frage oder ein Gruß, antworte als ${a.name} in der Ich-Form direkt selbst (persönlich, passend zur Art) und lege keine Aufgabe an. Gib dem Subagenten mit, dass er ${a.name} heißt. Berichte kurz.\n\nWICHTIG zur Antwort: Deine letzte Nachricht wird dem Inhaber direkt im Messenger als Chat-Antwort gezeigt. Beantworte Fragen, Grüße und kleine Dinge sofort selbst in 1–4 kurzen Sätzen auf Deutsch, in der Ich-Form, ohne Tafel-Aufgabe und ohne Dateien. Lege nur bei echter Arbeit Aufgaben an. Dann nennt deine Antwort kurz das Ergebnis (nicht den Ablauf, keine Aufgaben-IDs, keine Befehle wie /freigabe).`;
 }
 
+// Direktgespräch: Mitarbeiter antworten selbst (claude --agent <slug>), mit eigenem fortlaufendem Gespräch
+const SESSFILE = path.join(DATA, 'sitzungen.json');
+const sessions = () => { try { return JSON.parse(fs.readFileSync(SESSFILE, 'utf8')); } catch { return {}; } };
+function setSession(slug, id) { const s = sessions(); if (id) s[slug] = { id, at: now() }; else delete s[slug]; try { fs.writeFileSync(SESSFILE, JSON.stringify(s, null, 1)); } catch {} }
+const isDirect = to => settings.claude.direkt !== false && team().agents.some(a => a.slug === to);
+function directPrompt(a, text, ctx) {
+  const firma = settings.firma.name || 'unserer Agentur', p = a.person || {};
+  return `Der Inhaber schreibt dir gerade direkt im Messenger des Büros. Du bist ${a.name}, ${a.title} bei ${firma} (technischer Name: ${a.slug}${p.pronomen ? '; ' + p.pronomen : ''}${p.persoenlichkeit ? '; deine Art: ' + p.persoenlichkeit : ''}).
+In dieser Sitzung bist du NICHT der Chief of Staff. Die Abschnitte in CLAUDE.md über den Chief of Staff gelten hier nicht, die Regeln dort gelten weiter (Ergebnisse unter arbeit/<projekt>/, Code unter projekte/<projekt>/, nichts veröffentlichen, versenden, deployen oder kaufen, keine erfundenen Zahlen oder Kundenstimmen).
+
+Nachricht des Inhabers:
+${text}
+${ctx ? '\n' + ctx + '\n' : ''}
+So antwortest du:
+- Persönlich in der Ich-Form, natürlich wie in einem Chat, auf Deutsch, meist 1 bis 5 Sätze.
+- Frage, Gruß oder kurze Absprache: direkt antworten, nichts anlegen.
+- Arbeit für dich: erledige sie selbst. Lege sie auf der Tafel an (node office/board.mjs add --title "..." --owner ${a.slug} --project <projekt> --output "<datei>" --by ${a.slug}), setze sie auf doing (node office/board.mjs status <ID> doing --by ${a.slug}), arbeite sie ab und gib sie danach zur Prüfung (node office/board.mjs handoff <ID> --to inhaber --what "<kurz>" --by ${a.slug}). Nenne in deiner Antwort kurz das Ergebnis und den Dateipfad.
+- Braucht es Kolleginnen oder Kollegen, lege ihnen eine Aufgabe auf der Tafel an (--owner <deren slug>, siehe office/team.json) und sag dem Inhaber, wen du eingebunden hast.
+- Nur wenn es wirklich unklar ist: eine kurze Rückfrage stellen.`;
+}
+
 function startRun(to, text, opts = {}) {
   if ([...runs.values()].filter(r => r.status === 'running').length >= MAX_RUNS()) throw new Error(`Es laufen schon ${MAX_RUNS()} Aufträge. Warte kurz oder stoppe einen.`);
-  const prompt = buildPrompt(to, text, opts.ctx || '');
+  const direct = isDirect(to), agentA = direct ? team().agents.find(a => a.slug === to) : null;
+  const prompt = direct ? directPrompt(agentA, text, opts.ctx || '') : buildPrompt(to, text, opts.ctx || '');
   const id = 'R' + Date.now().toString(36) + (++seq);
   fs.mkdirSync(path.join(OFFICE, 'inbox'), { recursive: true });
   fs.writeFileSync(path.join(OFFICE, 'inbox', id + '.md'), `# Auftrag ${id}\nAn: ${to}\nZeit: ${now()}\n\n${text}\n`);
-  const r = { id, thread: opts.thread || MS.threadOfTo(to), to, toName: to.startsWith('dept:') ? (team().departments.find(d => d.id === to.slice(5)) || {}).name : nameOf(to), text, status: 'running', started: now(), lines: [], agents: new Map() };
+  const r = { id, thread: opts.thread || MS.threadOfTo(to), to, toName: to.startsWith('dept:') ? (team().departments.find(d => d.id === to.slice(5)) || {}).name : nameOf(to), text, status: 'running', started: now(), lines: [], agents: new Map(), direct: direct ? to : '', prompt };
   runs.set(id, r);
   MS.addMessage({ thread: r.thread, from: 'chef', text: opts.shown ?? text, files: opts.files || [], run: id });
+  const push = l => { l.at = now(); r.lines.push(l); send('runline', { id, line: l }); };
+  push({ kind: 'info', who: direct ? to : 'chief', text: (direct ? 'Nachricht an ' : 'Auftrag an ') + r.toName + (direct ? ' (direkt)' : ' gestartet') });
+  update(b => { log(b, 'inhaber', `${direct ? 'Nachricht' : 'Auftrag'} an ${r.toName}: ${text.slice(0, 120)}`, { kind: 'command', run: id }); if (direct) { const a = (b.agents[to] ||= {}); a.state = 'working'; a.task = 'antwortet dir: ' + text.replace(/\s+/g, ' ').slice(0, 80); a.since = now(); a.direct = (a.direct || 0) + 1; } });
+  launch(r, !!(direct && sessions()[to]));
+  send('run', runInfo(r));
+  return r;
+}
+
+function launch(r, resume) {
+  const id = r.id, to = r.to, text = r.text, direct = r.direct;
   const args = ['-p', '--output-format', 'stream-json', '--verbose', '--permission-mode', 'acceptEdits'];
+  if (direct) { args.push('--agent', direct); if (resume) args.push('--resume', sessions()[direct].id); }
   if (settings.claude.model) args.push('--model', settings.claude.model);
-  const child = spawn(CLAUDE, args, { cwd: ROOT, shell: process.platform === 'win32', env: { ...process.env, KI_BUERO_RUN: id }, windowsHide: true });
+  r.resumed = !!resume;
+  const child = spawn(CLAUDE, args, { cwd: ROOT, shell: process.platform === 'win32', env: { ...process.env, KI_BUERO_RUN: id, ...(direct ? { KI_BUERO_AGENT: direct } : {}) }, windowsHide: true });
   r.child = child;
   const push = l => { l.at = now(); r.lines.push(l); send('runline', { id, line: l }); };
-  push({ kind: 'info', who: 'chief', text: 'Auftrag an ' + r.toName + ' gestartet' });
-  update(b => log(b, 'inhaber', `Auftrag an ${r.toName}: ${text.slice(0, 120)}`, { kind: 'command', run: id }));
   let buf = '';
   child.stdout.setEncoding('utf8');
   child.stdout.on('data', d => { buf += d; let i; while ((i = buf.indexOf('\n')) >= 0) { const s = buf.slice(0, i).trim(); buf = buf.slice(i + 1); if (s) handle(r, s, push); } });
@@ -141,23 +174,25 @@ function startRun(to, text, opts = {}) {
   child.stderr.on('data', d => { err += d; if (err.length > 4000) err = err.slice(-4000); });
   child.on('error', e => { push({ kind: 'error', who: 'system', text: e.code === 'ENOENT' ? 'Claude Code wurde nicht gefunden. Installiere es mit: npm i -g @anthropic-ai/claude-code und melde dich mit „claude“ einmal an.' : String(e.message) }); });
   child.on('close', code => {
+    // Altes Gespräch nicht mehr da? Einmal mit neuem Gespräch versuchen.
+    if (direct && r.resumed && code !== 0 && !r.stopped && !r.lines.some(l => l.kind === 'result')) { setSession(direct, null); push({ kind: 'info', who: direct, text: 'Neues Gespräch begonnen' }); return launch(r, false); }
+    if (direct) { if (r.sessionId) setSession(direct, r.sessionId); update(b => { const a = (b.agents[direct] ||= {}); a.direct = Math.max(0, (a.direct || 1) - 1); if (!a.direct && !(a.runs > 0)) { a.state = 'idle'; a.task = ''; a.lastDone = now(); } }); }
     if (r.status === 'running') r.status = code === 0 ? 'done' : (r.stopped ? 'stopped' : 'failed');
     if (code !== 0 && err.trim() && !r.stopped) push({ kind: 'error', who: 'system', text: err.trim().slice(-800) });
     r.ended = now();
-    update(b => log(b, 'chief-of-staff', `Auftrag ${r.status === 'done' ? 'abgeschlossen' : r.status === 'stopped' ? 'gestoppt' : 'fehlgeschlagen'}: ${text.slice(0, 80)}`, { kind: 'command-end', run: id }));
+    update(b => log(b, direct || 'chief-of-staff', `${direct ? 'Antwort' : 'Auftrag'} ${r.status === 'done' ? (direct ? 'geschickt' : 'abgeschlossen') : r.status === 'stopped' ? 'gestoppt' : 'fehlgeschlagen'}: ${text.slice(0, 80)}`, { kind: 'command-end', run: id }));
     send('run', runInfo(r));
     try { MS.onRunFinished(r); } catch (e) { console.error('Nachricht:', e.message); }
   });
-  child.stdin.end(prompt);
-  send('run', runInfo(r));
-  return r;
+  child.stdin.end(r.prompt);
 }
 
 const short = (s, n = 600) => { s = String(s ?? ''); return s.length > n ? s.slice(0, n) + '…' : s; };
 function handle(r, s, push) {
   let m; try { m = JSON.parse(s); } catch { return push({ kind: 'text', who: 'chief', text: short(s) }); }
-  const who = m.parent_tool_use_id ? (r.agents.get(m.parent_tool_use_id) || 'subagent') : 'chief';
-  if (m.type === 'system' && m.subtype === 'init') push({ kind: 'info', who: 'chief', text: 'Sitzung gestartet' + (m.model ? ' · ' + m.model : '') });
+  const main = r.direct || 'chief', who = m.parent_tool_use_id ? (r.agents.get(m.parent_tool_use_id) || 'subagent') : main;
+  if (m.session_id) r.sessionId = m.session_id;
+  if (m.type === 'system' && m.subtype === 'init') push({ kind: 'info', who: main, text: (r.resumed ? 'Gespräch fortgesetzt' : 'Sitzung gestartet') + (m.model ? ' · ' + m.model : '') });
   else if (m.type === 'assistant' && m.message && Array.isArray(m.message.content)) {
     for (const c of m.message.content) {
       if (c.type === 'text' && c.text.trim()) push({ kind: 'text', who, text: short(c.text) });
@@ -170,7 +205,7 @@ function handle(r, s, push) {
   } else if (m.type === 'result') {
     r.cost = m.total_cost_usd;
     r.status = m.is_error ? 'failed' : 'done';
-    push({ kind: 'result', who: 'chief', text: short(m.result || (m.is_error ? 'Fehler' : 'Fertig'), 4000) });
+    push({ kind: 'result', who: main, text: short(m.result || (m.is_error ? 'Fehler' : 'Fertig'), 4000) });
   }
 }
 
@@ -394,6 +429,7 @@ http.createServer(async (req, res) => {
         else if (thread.startsWith('project:')) { const pc = MS.projectContext(thread.slice(8)); if (!pc) return json(res, 400, { error: 'Projekt nicht gefunden' }); to = 'chief'; ctx = pc.text; }
         return json(res, 200, runInfo(startRun(to, shown + attach, { thread, shown, files, ctx })));
       }
+      if (url.pathname === '/api/session-reset') { const sl = String(b.slug || ''); if (!team().agents.some(a => a.slug === sl)) return json(res, 400, { error: 'Unbekannter Mitarbeiter' }); setSession(sl, null); return json(res, 200, { ok: true }); }
       if (url.pathname === '/api/ki-auto') { fs.writeFileSync(KIAUTO, JSON.stringify({ on: !!b.on })); if (b.on) KW.schedule(3000); return json(res, 200, { ok: true, auto: !!b.on }); }
       if (url.pathname === '/api/ki-start') { if (KW.busy()) return json(res, 409, { error: 'Es läuft schon eine Bearbeitung.' }); KW.run(true).catch(() => {}); return json(res, 200, { ok: true }); }
       if (url.pathname === '/api/ki-stop') return json(res, 200, { ok: KW.stop() });

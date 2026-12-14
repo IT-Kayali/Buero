@@ -49,7 +49,7 @@ process.stdin.on('end', () => {
       } else {
         // Wer ruft das Werkzeug auf? Neuere Claude-Code-Versionen liefern agent_type.
         // Sonst: Während ein Subagent läuft, wartet die Hauptsitzung – also war es dieser Subagent.
-        let slug = ev.agent_type;
+        let slug = ev.agent_type || process.env.KI_BUERO_AGENT; // Direktgespräch: Hauptsitzung ist dieser Mitarbeiter
         if (!slug) {
           const busy = Object.entries(b.agents).filter(([k, v]) => v.state === 'working' && k !== 'chief-of-staff').map(([k]) => k);
           slug = busy.length === 0 ? 'chief-of-staff' : busy.length === 1 ? busy[0] : null;
