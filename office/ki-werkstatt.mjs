@@ -51,7 +51,8 @@ ${entries.map((e, i) => `${i + 1}. ${e.text}${(e.files || []).length ? '\n   Anh
 
 REGELN:
 - Ändere nur Dateien unter office/ (neue Dateien dort sind erlaubt). Keine Abhängigkeiten (kein npm install), kein Netzwerkzugriff, nichts veröffentlichen.
-- Bleibe bei den Wünschen, mache kleine, gezielte Änderungen und halte die Sicherheitsregeln des Servers ein (nur localhost, Pfade nur in arbeit/ und projekte/).
+- WICHTIG: Setze die Wünsche in dieser einen Sitzung vollständig um, auch wenn sie groß sind (mehrere Dateien, 3D-Szene, Einstellungen). Antworte erst, wenn die Änderung wirklich fertig im Code steht. Es gibt kein „später“: Wenn du aufhörst, ist die Sitzung vorbei und du kannst dich nicht mehr melden. Kündige nichts an, sondern baue es. Arbeite in sinnvollen Schritten und prüfe am Ende mit node --check.
+- Gehe gezielt vor und halte die Änderungen sauber und halte die Sicherheitsregeln des Servers ein (nur localhost, Pfade nur in arbeit/ und projekte/).
 - Nach Änderungen an .mjs-Dateien: node --check <datei>. Die Seite muss ohne Fehler laden.
 - Antworte persönlich und direkt auf das, was er geschrieben hat, wie in einem Chat (du darfst Rückfragen stellen, wenn etwas wirklich unklar ist, und ändere dann nichts).
 - Fallen dir beim Arbeiten Verbesserungen auf (Fehler, Unschönes, fehlende Kleinigkeiten), setze kleine, sichere gleich mit um und nenne sie unter „Zusätzlich verbessert“. Größere Ideen schlägst du nur unter „Vorschläge“ vor, jeweils in einem Satz.
@@ -72,13 +73,13 @@ export async function run(manual = false) {
     for (const f of ['README.md']) { try { fs.copyFileSync(path.join(C.ROOT, f), path.join(dir, f)); } catch {} }
     fs.mkdirSync(path.join(dir, '.claude'), { recursive: true });
     fs.writeFileSync(path.join(dir, '.claude', 'settings.json'), JSON.stringify({ permissions: { allow: ['Read', 'Glob', 'Grep', 'Edit', 'Write', 'Bash(node:*)'], deny: ['WebFetch', 'WebSearch'] } }, null, 1));
-    const args = ['-p', '--permission-mode', 'acceptEdits', '--allowedTools', process.platform === 'win32' ? '"Read,Glob,Grep,Edit,Write,Bash(node:*)"' : 'Read,Glob,Grep,Edit,Write,Bash(node:*)', '--max-turns', '60'];
+    const args = ['-p', '--permission-mode', 'acceptEdits', '--allowedTools', process.platform === 'win32' ? '"Read,Glob,Grep,Edit,Write,Bash(node:*)"' : 'Read,Glob,Grep,Edit,Write,Bash(node:*)', '--max-turns', '150'];
     const m = C.model(); if (m) args.push('--model', m);
     const out = await new Promise(resolve => {
       const child = spawn(C.CLAUDE, args, { cwd: dir, shell: process.platform === 'win32', windowsHide: true });
       let o = '', e = ''; child.stdout.setEncoding('utf8'); child.stderr.setEncoding('utf8');
       child.stdout.on('data', d => o += d); child.stderr.on('data', d => { e += d; if (e.length > 3000) e = e.slice(-3000); });
-      const t = setTimeout(() => { try { child.kill(); } catch {} }, 20 * 60 * 1000);
+      const t = setTimeout(() => { try { child.kill(); } catch {} }, 40 * 60 * 1000);
       child.on('error', er => { clearTimeout(t); resolve({ ok: false, text: er.code === 'ENOENT' ? 'Claude Code wurde nicht gefunden.' : er.message }); });
       child.on('close', code => { clearTimeout(t); resolve({ ok: code === 0, text: (o.trim() || e.trim()).slice(-3000) }); });
       child.stdin.end(prompt(entries));
