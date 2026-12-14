@@ -11,6 +11,7 @@
   let A = null, loading = null;
   const C = c => new THREE.Color(c);
 
+  const SRC = n => (window.MENSCHEN_DATEN && window.MENSCHEN_DATEN[n]) || BASE + n; // Vorschau: Dateien eingebettet
   function loadGLB(url) { return new Promise((ok, no) => new THREE.GLTFLoader().load(url, ok, undefined, no)); }
   function loadTex(url) { return new Promise((ok, no) => new THREE.TextureLoader().load(url, t => { t.flipY = false; ok(t); }, undefined, no)); }
 
@@ -50,7 +51,7 @@
     if (loading) return loading;
     if (!window.THREE || !THREE.GLTFLoader || !THREE.SkeletonUtils) return (loading = Promise.reject(new Error('Lader fehlt')));
     const hairs = ['hair_simpleparted', 'hair_long', 'hair_buns', 'hair_buzzed', 'hair_buzzedfemale', 'hair_beard'];
-    loading = Promise.all([loadGLB(BASE + 'mann.glb'), loadGLB(BASE + 'frau.glb'), loadGLB(BASE + 'bewegungen.glb'), loadTex(BASE + 'haut_m_hell.jpg'), loadTex(BASE + 'haut_w_hell.jpg'), loadTex(BASE + 'auge.jpg'), loadTex(BASE + 'haar1.png'), loadTex(BASE + 'haar2.png'), ...hairs.map(h => loadGLB(BASE + h + '.glb'))])
+    loading = Promise.all([loadGLB(SRC('mann.glb')), loadGLB(SRC('frau.glb')), loadGLB(SRC('bewegungen.glb')), loadTex(SRC('haut_m_hell.jpg')), loadTex(SRC('haut_w_hell.jpg')), loadTex(SRC('auge.jpg')), loadTex(SRC('haar1.png')), loadTex(SRC('haar2.png')), ...hairs.map(h => loadGLB(SRC(h + '.glb')))])
       .then(([m, w, an, tm, tw, eye, h1, h2, ...hs]) => {
         const H = {}; hairs.forEach((h, i) => { H[h] = hs[i]; });
         A = { m, w, clips: Object.fromEntries(an.animations.map(c => [c.name, c])), tex: { m: tm, w: tw, eye, h1, h2 }, H };
