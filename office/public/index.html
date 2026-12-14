@@ -141,7 +141,10 @@ body.boss #nav,body.boss #ochips{display:none!important}
 </main>
 <dialog id="dlg"><div id="dc"></div></dialog>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/utils/SkeletonUtils.js"></script>
 <script src="personen.js"></script>
+<script src="menschen.js"></script>
 <script>
 {
 /* ================= Grundlagen ================= */
@@ -449,6 +452,12 @@ const World=(()=>{
    if(!isBoss)this.el.querySelector('.nm').dataset.agent=slug;this.el.style.setProperty('--c',isBoss?'#b7791f':color);$('#labels').appendChild(this.el);this.bubbleUntil=0;this.nameHtml='';
   }
   get pos(){return this.f.root.position}
+  upgrade(){
+   if(this.f.m||!window.MENSCH||!MENSCH.ready)return;
+   const m=MENSCH.make(this.isBoss?BOSSP:personOf(this.slug),{shadows:!!G.hq,isChief:this.isBoss});if(!m)return;
+   this.f.hips.traverse(o=>{if(o.isMesh)o.visible=false});
+   const sc=this.f.root.scale.x||1;m.root.scale.setScalar(1/sc);this.f.root.add(m.root);this.f.m=m;
+  }
   atHome(){return Math.hypot(this.pos.x-this.home.x,this.pos.z-this.home.z)<0.3}
   walkTo(x,z,then,doing){this.path=route(this.pos.x,this.pos.z,x,z);this.mode='walk';this.after=then;this.doing=doing||'unterwegs'}
   goDesk(fast){
@@ -574,8 +583,21 @@ const World=(()=>{
     else set(0.92,0,0,0,0,br,0,-br,0);
    }
    f.head.rotation.y=this.work&&this.mode==='sit'&&this.pose!=='sleep'?Math.sin(t*0.0011+this.phase)*0.15:0;
+   if(f.m){
+    let k='idle';
+    if(walking)k=this.speed>3.5?'jog':'walk';
+    else if(this.mode==='sit'||this.mode==='sofa')k=this.pose==='sleep'?'sleep':this.work||(this.cmd==='meeting'&&performance.now()<this.bubbleUntil)?'sittalk':'sit';
+    else if(this.pose==='dance')k='dance';else if(this.pose==='mop')k='push';else if(this.pose==='give'||this.pose==='throw')k='interact';else if(this.pose==='talk'||this.pose==='drink'||this.cmd==='me')k='talk';
+    f.m.play(k);f.m.update(dt,{sleep:k==='sleep'});
+   }
    if(this.screen){const on=this.work;this.screen.material.emissiveIntensity=on?0.75+Math.sin(t*0.03+this.phase)*0.12:0.08;this.screen.material.color.setHex(on?0x4fc3f7:0x2b3a42)}
   }
+ }
+ /* ---------- Echte Menschenmodelle nachladen ---------- */
+ function upgradeAll(){
+  if(!window.MENSCH)return;
+  if(MENSCH.ready){for(const b of [...Object.values(bots),boss])if(b)b.upgrade();return}
+  MENSCH.load().then(()=>{for(const b of [...Object.values(bots),boss])if(b)b.upgrade()}).catch(e=>console.warn('Menschenmodelle nicht geladen, nutze einfache Figuren:',e&&e.message));
  }
  /* ---------- Plätze in Lounge, Küche, Fenster ---------- */
  const SPOTS={coffee:[],sofa:[],window:[],lounge:[]};
@@ -809,7 +831,7 @@ const World=(()=>{
   boss=new Bot('chef',{x:-17,z:13.2,yaw:Math.PI},0x1f2937,5,true);
   G.bounds={cx:0,cz:zc,W};
   $('#nav').innerHTML=`<button data-focus="all">Ganzes Büro</button><button data-focus="p:chief-of-staff">Chefbüro</button><button data-focus="meeting">Meetingraum</button><button data-focus="outside">Draußen</button><button data-focus="lounge">Lounge</button>`+T.departments.map(d=>`<button data-focus="d:${esc(d.id)}"><span class="dot" style="background:${esc(d.color)}"></span> ${esc(d.name)}</button>`).join('');
-  inited=false;daylight();sync();SCH.phase=null;SCH.first=true;setTimeout(schedTick,800);
+  inited=false;daylight();sync();SCH.phase=null;SCH.first=true;setTimeout(schedTick,800);upgradeAll();
  }
  function chair(x,z,c){const g=new THREE.Group();g.position.set(x,0,z);G.root.add(g);const cm=fmat(c,0.85),mm=fmat('#1f2328',0.4);
   const add=(geo,m,px,py,pz,sx,sy,sz)=>{const o=new THREE.Mesh(geo,m);o.position.set(px,py,pz);o.scale.set(sx,sy,sz);o.castShadow=!!G.hq;g.add(o);return o};

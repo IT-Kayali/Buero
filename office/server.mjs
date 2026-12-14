@@ -314,7 +314,13 @@ http.createServer(async (req, res) => {
       res.writeHead(200, { 'content-type': { png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif' }[f.split('.').pop()], 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' });
       return fs.createReadStream(f).pipe(res);
     }
-    if (req.method === 'GET' && (url.pathname === '/messenger.js' || url.pathname === '/messenger.css' || url.pathname === '/personen.js')) {
+    if (req.method === 'GET' && /^\/menschen\/[a-z0-9_]+\.(glb|jpg|png|txt)$/.test(url.pathname)) {
+      const f = path.join(OFFICE, 'public', url.pathname.slice(1));
+      if (!fs.existsSync(f)) return json(res, 404, { error: 'Nicht gefunden' });
+      res.writeHead(200, { 'content-type': { glb: 'model/gltf-binary', jpg: 'image/jpeg', png: 'image/png', txt: 'text/plain; charset=utf-8' }[f.split('.').pop()], 'cache-control': 'max-age=86400', 'x-content-type-options': 'nosniff' });
+      return fs.createReadStream(f).pipe(res);
+    }
+    if (req.method === 'GET' && (url.pathname === '/messenger.js' || url.pathname === '/messenger.css' || url.pathname === '/personen.js' || url.pathname === '/menschen.js')) {
       res.writeHead(200, { 'content-type': url.pathname.endsWith('.js') ? 'text/javascript; charset=utf-8' : 'text/css; charset=utf-8', 'cache-control': 'no-store' });
       return fs.createReadStream(path.join(OFFICE, 'public', url.pathname.slice(1))).pipe(res);
     }

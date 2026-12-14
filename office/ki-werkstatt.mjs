@@ -69,6 +69,7 @@ Du bist hier der Entwickler: Du DARFST und SOLLST die Dateien unter office/ änd
 - office/server.mjs: Node-Server ohne Abhängigkeiten (API, SSE). office/messenger.mjs: Messenger-Daten.
 - office/public/index.html: 3D-Büro (three.js, Szene, Figuren, Gebäude, Außenbereich).
 - office/public/admin.html: Verwaltung (Team, Skills, Einstellungen). office/public/messenger.js/.css: Messenger.
+- office/public/menschen.js + office/public/menschen/: echte 3D-Menschenmodelle (CC0) mit Bewegungen; nicht verändern oder ersetzen, nur nutzen.
 - office/public/personen.js: Personen (Namen, Geschlecht, Aussehen, Porträts). Figuren und Umgebung stehen in index.html (figure(), buildEnv(), parking(), signs(), Tagesablauf schedTick()).
 - README.md beschreibt alles.
 

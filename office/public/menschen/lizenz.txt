@@ -1,0 +1,9 @@
+Menschenmodelle und Bewegungen im KI-Büro
+
+Modelle: "Universal Base Characters" (Standard, kostenlose Fassung) von Quaternius, https://quaternius.com
+Bewegungen: "Universal Animation Library" (Standard) von Quaternius, https://quaternius.com
+Lizenz: CC0 1.0 Universal (Public Domain), https://creativecommons.org/publicdomain/zero/1.0/
+Eine Namensnennung ist nicht nötig, wir nennen den Urheber trotzdem gern.
+
+Für das Web verkleinert (weniger Dreiecke, kleinere Texturen, nur die genutzten Bewegungen ohne Finger).
+Quelle der Originaldateien: öffentliches Repository github.com/ibakbergenuly/datapolis (assets-src), dort ebenfalls als CC0 ausgewiesen.
