@@ -296,7 +296,7 @@ http.createServer(async (req, res) => {
     }
     if (req.method === 'GET' && url.pathname === '/api/messages') return json(res, 200, { messages: MS.listMessages() });
     if (req.method === 'GET' && url.pathname === '/api/projects') return json(res, 200, { projects: MS.listProjects() });
-    if (req.method === 'GET' && url.pathname === '/api/ki') { const l = MS.kiList(); return json(res, 200, { open: l.filter(e => ['offen', 'in Arbeit', 'zur Prüfung'].includes(e.status)).length, inWork: l.filter(e => e.status === 'in Arbeit').length, queued: l.filter(e => e.status === 'offen').length, review: l.filter(e => e.status === 'zur Prüfung').length, auto: kiAuto(), busy: KW.busy(), total: l.length }); }
+    if (req.method === 'GET' && url.pathname === '/api/ki') { const l = MS.kiList(); return json(res, 200, { open: l.filter(e => ['offen', 'in Arbeit', 'zur Prüfung', 'fehlgeschlagen'].includes(e.status)).length, inWork: l.filter(e => e.status === 'in Arbeit').length, queued: l.filter(e => e.status === 'offen' || e.status === 'fehlgeschlagen').length, review: l.filter(e => e.status === 'zur Prüfung').length, auto: kiAuto(), busy: KW.busy(), total: l.length }); }
     if (req.method === 'GET' && url.pathname === '/api/ratings') return json(res, 200, { ratings: MS.ratingStats(), byTask: Object.fromEntries(MS.listRatings().entries.filter(e => e.task).map(e => [e.task, e.stars])) });
     if (req.method === 'GET' && url.pathname === '/api/files') return json(res, 200, { files: MS.listDir(String(url.searchParams.get('dir') || '')) });
     if (req.method === 'GET' && url.pathname === '/api/personal') return json(res, 200, { items: personalList() });
@@ -333,7 +333,7 @@ http.createServer(async (req, res) => {
         if (thread === 'ki') {
           MS.addMessage({ thread: 'ki', from: 'chef', text: shown, files });
           const e = MS.kiAdd(shown, files);
-          const m = MS.addMessage({ thread: 'ki', from: 'ki', kind: 'ki', text: kiAuto() ? '📥 Angenommen. Ich starte in etwa 15 Sekunden automatisch, sammle bis dahin weitere Nachrichten und arbeite in einer Kopie des Büros. Du entscheidest danach, ob die Änderung übernommen wird.' : '📥 Gespeichert. Automatische Bearbeitung ist aus. Klicke im Profil (ⓘ) auf „Jetzt bearbeiten“.' });
+          const m = MS.addMessage({ thread: 'ki', from: 'ki', kind: 'ki', text: kiAuto() ? '📥 Verstanden. Ich lese kurz weiter mit und melde mich gleich. Änderungen baue ich erst in einer Kopie, du entscheidest danach.' : '📥 Gespeichert. Automatische Bearbeitung ist aus. Klicke im Profil (ⓘ) auf „Jetzt bearbeiten“.' });
           KW.schedule();
           return json(res, 200, { id: e.id, thread, message: m.id });
         }
@@ -348,7 +348,7 @@ http.createServer(async (req, res) => {
         return json(res, 200, runInfo(startRun(to, shown + attach, { thread, shown, files, ctx })));
       }
       if (url.pathname === '/api/ki-auto') { fs.writeFileSync(KIAUTO, JSON.stringify({ on: !!b.on })); if (b.on) KW.schedule(3000); return json(res, 200, { ok: true, auto: !!b.on }); }
-      if (url.pathname === '/api/ki-start') { if (KW.busy()) return json(res, 409, { error: 'Es läuft schon eine Bearbeitung.' }); KW.run().catch(() => {}); return json(res, 200, { ok: true }); }
+      if (url.pathname === '/api/ki-start') { if (KW.busy()) return json(res, 409, { error: 'Es läuft schon eine Bearbeitung.' }); KW.run(true).catch(() => {}); return json(res, 200, { ok: true }); }
       if (url.pathname === '/api/ki-run') { try { return json(res, 200, KW.resolve(String(b.id || ''), b.action === 'apply' ? 'apply' : 'discard')); } catch (e) { return json(res, 400, { error: e.message }); } }
       if (url.pathname === '/api/project') return json(res, 200, MS.saveProject(b));
       if (url.pathname === '/api/rating') return json(res, 200, MS.addRating(b));
