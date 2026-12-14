@@ -81,21 +81,21 @@ function renderList() {
 function renderHead() {
   const c = info(S.thread) || info('chief'); const m = mute.has(c.id);
   let sub = c.title;
-  if (c.type === 'ki') sub = S.ki ? (S.ki.busy || S.ki.inWork ? '⏳ Arbeitet gerade an deinen Wünschen…' : S.ki.review ? 'Änderung wartet auf deine Entscheidung' : S.ki.open ? `${S.ki.open} Anfrage${S.ki.open === 1 ? '' : 'n'} offen` + (S.ki.auto ? ' (startet automatisch)' : '') : 'Keine offenen Anfragen') : c.title;
+  if (c.type === 'ki') sub = S.ki ? (S.ki.busy || S.ki.inWork ? '⏳ Arbeitet: ' + (S.kiProg || S.ki.progress || 'gerade an deinen Wünschen…') : S.ki.review ? 'Änderung wartet auf deine Entscheidung' : S.ki.open ? `${S.ki.open} Anfrage${S.ki.open === 1 ? '' : 'n'} offen` + (S.ki.auto ? ' (startet automatisch)' : '') : 'Keine offenen Anfragen') : c.title;
   if (c.type === 'agent') { const st = K.B.agents[c.slug] || {}; sub = K.working(c.slug) ? 'arbeitet: ' + (st.task || '…') : c.title + ' · ' + (c.d ? c.d.name : '') }
   $('#k-head').innerHTML = `<button class="ib back" data-back-list aria-label="Zurück">←</button>${av(c)}<div class="tt" data-drawer><b>${esc(c.name)}</b><span>${esc(sub)}</span></div><button class="ib" data-mute title="${m ? 'Stumm aufheben' : 'Stumm schalten'}" aria-pressed="${m}">${m ? '🔕' : '🔔'}</button><button class="ib" data-drawer title="Profil" aria-pressed="${S.drawer}">ⓘ</button>`;
   const hints = { agent: `Direkt an ${c.name}. Der Auftrag läuft über Claude Code.`, chief: 'Der Chef verteilt deinen Auftrag an die passenden Abteilungen und meldet sich mit dem Ergebnis.', dept: 'Geht an die Abteilungsleitung, die das Team koordiniert.', project: 'Projektauftrag: Der Chef beachtet die Beteiligten und legt Ergebnisse unter arbeit/' + (c.p ? c.p.id : '') + ' ab.', all: 'Gruppenchat mit allen Mitarbeitern. Neue Mitarbeiter sind automatisch dabei. Der Chef antwortet und holt nur die Beteiligten dazu.', ki: 'Wünsche an die Büro-Software. Ich arbeite automatisch daran und frage dich, bevor etwas übernommen wird.' };
   $('#k-hint').innerHTML = `<span>${esc(hints[c.type])}</span><span>Enter = senden · Umschalt+Enter = neue Zeile · Dateien per 📎, Ziehen oder Strg+V</span>` + (S.err ? `<span class="er">${esc(S.err)}</span>` : '');
   $('#k-in').placeholder = 'Nachricht an ' + c.name + '…';
 }
-function busyOf(t) { const runs = [...K.RUNS.values()].filter(r => r.status === 'running' && (r.thread || (r.to === 'chief' ? 'chief' : r.to)) === t), c = info(t); return { runs, on: runs.length > 0 || !!(c && c.type === 'agent' && K.working(c.slug)) } }
+function busyOf(t) { const runs = [...K.RUNS.values()].filter(r => r.status === 'running' && (r.thread || (r.to === 'chief' ? 'chief' : r.to)) === t), c = info(t); return { runs, ki: t === 'ki' && !!(S.ki && S.ki.busy), on: runs.length > 0 || (t === 'ki' && !!(S.ki && S.ki.busy)) || !!(c && c.type === 'agent' && K.working(c.slug)) } }
 function renderMsgs(force) {
   const box = $('#k-msgs'), near = box.scrollHeight - box.scrollTop - box.clientHeight < 90, c = info(S.thread);
   const ms = msgsOf(S.thread); let h = '', day = '';
   if (!ms.length) h = `<div class="emp"><b>${esc(c ? c.name : '')}</b>${c && c.type === 'ki' ? 'Hier gibst du mir Aufträge, wenn dir im Büro etwas fehlt, zum Beispiel neue Funktionen oder Änderungen am Aussehen. Hänge Bilder oder Dateien an, wenn sie helfen.' : 'Noch keine Nachrichten. Schreibe unten, was erledigt werden soll. Ergebnisse kommen hier zurück, mit Dateien, Bildern und Links.'}</div>`;
   for (const m of ms) { const d = dayLabel(m.at); if (d !== day) { day = d; h += `<div class="dsep">${esc(d)}</div>` } h += msgHtml(m) }
   const b = busyOf(S.thread);
-  if (b.on) h += `<div class="ty"><i></i><i></i><i></i><span>${c && c.type === 'agent' ? esc(c.name) + ' arbeitet…' : 'Das Team arbeitet…'}</span>${b.runs.length ? `<button class="s" data-stop="${esc(b.runs[0].id)}">Stoppen</button>` : ''}</div>`;
+  if (b.on) h += `<div class="ty"><i></i><i></i><i></i><span>${b.ki ? 'Claude arbeitet: ' + esc(S.kiProg || (S.ki && S.ki.progress) || '…') : c && c.type === 'agent' ? esc(c.name) + ' arbeitet…' : 'Das Team arbeitet…'}</span>${b.ki ? '<button class="s" data-kistop>Stoppen</button>' : b.runs.length ? `<button class="s" data-stop="${esc(b.runs[0].id)}">Stoppen</button>` : ''}</div>`;
   box.innerHTML = h; if (near || force) box.scrollTop = box.scrollHeight;
 }
 function procRow(label, v, info) { return `<div class="bar"><div class="bl"><span>${esc(label)}</span><span>${v}</span></div><div class="bk"><i style="width:${v}%"></i></div><div class="mu2" style="font-size:11.5px">${esc(info)}</div></div>` }
@@ -127,7 +127,7 @@ function renderDrawer() {
     const files = S.pfiles[p.id];
     h += `${p.desc ? `<h4>Beschreibung</h4><div class="mu2">${esc(p.desc)}</div>` : ''}<h4>Beteiligte</h4><div class="mu2">${mem.map(esc).join('<br>') || 'Alle nach Bedarf (der Chef entscheidet).'}</div><h4>Aufgaben (${ts.length})</h4>${ts.slice(-8).reverse().map(taskLi).join('') || '<div class="mu2">Noch keine.</div>'}<h4>Dateien</h4>${files ? (files.filter(f => !f.dir).slice(0, 10).map(f => `<div class="li"><span>${icon(f.kind, f.name)}</span><span class="g"><a href="${url(f.path)}" target="_blank" rel="noopener">${esc(f.name)}</a></span></div>`).join('') || '<div class="mu2">Noch keine Dateien.</div>') : '<div class="mu2">Lade…</div>'}`;
   } else {
-    h += `<h4>Automatische Bearbeitung</h4><div class="pc">${S.ki && S.ki.auto ? '🟢 An: neue Wünsche werden automatisch in einer Kopie bearbeitet.' : '⚪ Aus: Wünsche warten, bis du „Jetzt bearbeiten“ klickst.'}<div class="row" style="margin-top:8px"><button class="s" data-kiauto="${S.ki && S.ki.auto ? '0' : '1'}">${S.ki && S.ki.auto ? 'Ausschalten' : 'Einschalten'}</button>${S.ki && S.ki.queued && !S.ki.busy ? '<button class="s p" data-kistart>Jetzt bearbeiten</button>' : ''}</div></div><h4>So funktioniert es</h4><div class="mu2">Schreibe hier, was dir im Büro fehlt. Die Änderung wird zuerst in einer Kopie des Büros gebaut. Erst wenn du „Übernehmen“ klickst, wird sie eingebaut (mit Sicherung), danach startet das Büro neu. Das verbraucht dein Claude-Kontingent.<br><br>Mitarbeiter ändern die Büro-Software nie selbst.</div>`;
+    h += `<h4>Automatische Bearbeitung</h4><div class="pc">${S.ki && S.ki.auto ? '🟢 An: neue Wünsche werden automatisch in einer Kopie bearbeitet.' : '⚪ Aus: Wünsche warten, bis du „Jetzt bearbeiten“ klickst.'}<div class="row" style="margin-top:8px"><button class="s" data-kiauto="${S.ki && S.ki.auto ? '0' : '1'}">${S.ki && S.ki.auto ? 'Ausschalten' : 'Einschalten'}</button>${S.ki && S.ki.queued && !S.ki.busy ? '<button class="s p" data-kistart>Jetzt bearbeiten</button>' : ''}${S.ki && S.ki.busy ? '<button class="s" data-kistop>Stoppen</button>' : ''}</div></div>${S.ki && S.ki.undo && !S.ki.busy ? '<h4>Zurücknehmen</h4><div class="pc">Gefällt dir die letzte übernommene Änderung nicht, stelle ich den Stand davor wieder her.<div class="row" style="margin-top:8px"><button class="s" data-kiundo>Letzte Änderung zurücknehmen</button></div></div>' : ''}<h4>So funktioniert es</h4><div class="mu2">Schreibe hier, was dir im Büro fehlt. Die Änderung wird zuerst in einer Kopie des Büros gebaut. Erst wenn du „Übernehmen“ klickst, wird sie eingebaut (mit Sicherung), danach startet das Büro neu. Das verbraucht dein Claude-Kontingent.<br><br>Mitarbeiter ändern die Büro-Software nie selbst.</div>`;
   }
   box.innerHTML = h;
   if (c.type === 'project' && !S.pfiles[c.p.id]) fetch('/api/files?dir=' + encodeURIComponent('arbeit/' + c.p.id)).then(r => r.json()).then(j => { S.pfiles[c.p.id] = j.files || []; if (S.thread === c.id) renderDrawer() }).catch(() => { S.pfiles[c.p.id] = [] });
@@ -235,6 +235,8 @@ function onClick(e) {
   if (d.rmatt !== undefined) { S.att.splice(+d.rmatt, 1); return renderAtt() }
   if (d.kirun) return kiResolve(d.kirun, d.kia);
   if (d.kiauto !== undefined) return K.api('/api/ki-auto', { on: d.kiauto === '1' }).then(loadKi);
+  if (d.kistop !== undefined) return K.api('/api/ki-stop', {}).then(loadKi);
+  if (d.kiundo !== undefined) return confirmDlg('Letzte Änderung zurücknehmen?', 'Der Stand vor der letzten übernommenen KI-Änderung wird wiederhergestellt. Danach startet das Büro neu.', 'Zurücknehmen', async () => { await K.api('/api/ki-undo', {}); try { await K.api('/api/restart', {}); } catch {} setTimeout(() => location.reload(), 4000) });
   if (d.kistart !== undefined) return K.api('/api/ki-start', {}).then(loadKi).catch(e => { S.err = e.message; renderHead(); });
   if (d.stop) return K.api('/api/stop', { id: d.stop }).catch(() => {});
   if (d.show !== undefined) { closeMsgr(); try { K.World.setCine(false); K.World.focus('p:' + d.show) } catch {} return }
@@ -251,6 +253,7 @@ function onClick(e) {
 function connect() {
   const es = new EventSource('/api/events');
   es.addEventListener('msg', e => onMsg(JSON.parse(e.data)));
+  es.addEventListener('kiprogress', e => { const j = JSON.parse(e.data); S.kiProg = j.text; if (S.ki) S.ki.busy = j.busy; if (!j.busy) loadKi(); if (S.open && S.thread === 'ki') { renderHead(); renderMsgs(); } });
   es.addEventListener('msgupdate', e => { const m = JSON.parse(e.data), i = S.msgs.findIndex(x => x.id === m.id); if (i >= 0) { S.msgs[i] = m; soft(); } loadKi(); });
   es.addEventListener('projects', e => { S.proj = JSON.parse(e.data); soft() });
   es.addEventListener('rating', () => reloadRatings());

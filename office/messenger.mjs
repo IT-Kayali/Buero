@@ -45,14 +45,21 @@ export function extract(text) {
 
 /* ---------- Nachrichten ---------- */
 let MSGS = rd(F.msg, []);
+{ // Aufräumen: Fehlerschleife im KI-Chat (alte Version) entfernen, gleiche Statusmeldungen zusammenfassen
+  const n = MSGS.length;
+  MSGS = MSGS.filter((m, i, a) => !(m.thread === 'ki' && m.from === 'ki' && (/unknown option '--check/.test(m.text || '') || (/^(⏳|📥)/.test(m.text || '') && a.slice(i + 1).some(x => x.thread === 'ki' && x.text === m.text)) || m.text === 'offen')));
+  if (MSGS.length !== n) setTimeout(() => { try { wr(F.msg, MSGS); } catch {} }, 0);
+}
 let saveT = null;
-const saveMsgs = () => { clearTimeout(saveT); saveT = setTimeout(() => { try { wr(F.msg, MSGS.slice(-1500)); } catch {} }, 300); };
-export const listMessages = () => MSGS.slice(-800);
+const saveMsgs = () => { clearTimeout(saveT); saveT = setTimeout(() => { try { wr(F.msg, MSGS); } catch {} }, 300); };
+export const listMessages = () => MSGS;
 export function addMessage(m) {
   const msg = { id: uid('m'), at: now(), kind: 'chat', text: '', files: [], links: [], ...m, text: clip(m.text, 6000) };
   msg.files = (m.files || []).map(f => typeof f === 'string' ? fileInfo(f) : f).filter(Boolean).slice(0, 12);
   msg.links = (m.links || []).slice(0, 8);
-  MSGS.push(msg); if (MSGS.length > 1600) MSGS = MSGS.slice(-1500);
+  MSGS.push(msg);
+  const same = MSGS.filter(x => x.thread === msg.thread); if (same.length > 400) { const drop = new Set(same.slice(0, same.length - 400)); MSGS = MSGS.filter(x => !drop.has(x)); }
+  if (MSGS.length > 4000) MSGS = MSGS.slice(-3500);
   saveMsgs(); broadcast('msg', msg); return msg;
 }
 export const threadOfTo = to => to === 'chief' || !to ? 'chief' : to;
@@ -143,6 +150,7 @@ export function watchKi() {
   setInterval(() => {
     for (const e of kiList()) {
       const k = e.status + '|' + (e.antwort || ''); if (kiSnap.get(e.id) === k) continue; const first = !kiSnap.has(e.id); kiSnap.set(e.id, k); if (first) continue;
+      if (e.status !== 'erledigt' || !e.antwort || /^(Übernommen|Verworfen)\.$/.test(e.antwort)) continue;
       const ex = extract(e.antwort || '');
       addMessage({ thread: 'ki', from: 'ki', text: (e.status === 'erledigt' ? '✔ Erledigt: ' : e.status === 'in Arbeit' ? '⏳ Ich arbeite daran: ' : '') + (e.antwort || e.status), files: [...(e.dateien || []), ...ex.files], links: ex.links, kind: 'ki' });
     }

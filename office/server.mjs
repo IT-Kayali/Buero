@@ -67,7 +67,7 @@ const send = (ev, data) => { if (ev === 'run' || ev === 'runline') saveRuns(); c
 MS.setBroadcast(send); MS.watchKi();
 const KIAUTO = path.join(DATA, 'ki-auto.json');
 const kiAuto = () => { try { return JSON.parse(fs.readFileSync(KIAUTO, 'utf8')).on !== false; } catch { return true; } };
-KW.init({ ROOT, OFFICE, CLAUDE, model: () => settings.claude.model, auto: kiAuto, MS });
+KW.init({ ROOT, OFFICE, CLAUDE, model: () => settings.claude.model, auto: kiAuto, MS, send });
 setTimeout(() => { if (kiAuto()) KW.schedule(3000); }, 4000).unref();
 const runInfo = r => ({ id: r.id, thread: r.thread, to: r.to, toName: r.toName, text: r.text, status: r.status, started: r.started, ended: r.ended, cost: r.cost, lines: r.lines.slice(-200) });
 
@@ -296,7 +296,7 @@ http.createServer(async (req, res) => {
     }
     if (req.method === 'GET' && url.pathname === '/api/messages') return json(res, 200, { messages: MS.listMessages() });
     if (req.method === 'GET' && url.pathname === '/api/projects') return json(res, 200, { projects: MS.listProjects() });
-    if (req.method === 'GET' && url.pathname === '/api/ki') { const l = MS.kiList(); return json(res, 200, { open: l.filter(e => ['offen', 'in Arbeit', 'zur Prüfung', 'fehlgeschlagen'].includes(e.status)).length, inWork: l.filter(e => e.status === 'in Arbeit').length, queued: l.filter(e => e.status === 'offen' || e.status === 'fehlgeschlagen').length, review: l.filter(e => e.status === 'zur Prüfung').length, auto: kiAuto(), busy: KW.busy(), total: l.length }); }
+    if (req.method === 'GET' && url.pathname === '/api/ki') { const l = MS.kiList(); return json(res, 200, { open: l.filter(e => ['offen', 'in Arbeit', 'zur Prüfung', 'fehlgeschlagen'].includes(e.status)).length, inWork: l.filter(e => e.status === 'in Arbeit').length, queued: l.filter(e => e.status === 'offen' || e.status === 'fehlgeschlagen').length, review: l.filter(e => e.status === 'zur Prüfung').length, auto: kiAuto(), busy: KW.busy(), progress: KW.status().progress, undo: KW.status().undo, total: l.length }); }
     if (req.method === 'GET' && url.pathname === '/api/ratings') return json(res, 200, { ratings: MS.ratingStats(), byTask: Object.fromEntries(MS.listRatings().entries.filter(e => e.task).map(e => [e.task, e.stars])) });
     if (req.method === 'GET' && url.pathname === '/api/files') return json(res, 200, { files: MS.listDir(String(url.searchParams.get('dir') || '')) });
     if (req.method === 'GET' && url.pathname === '/api/personal') return json(res, 200, { items: personalList() });
@@ -349,6 +349,8 @@ http.createServer(async (req, res) => {
       }
       if (url.pathname === '/api/ki-auto') { fs.writeFileSync(KIAUTO, JSON.stringify({ on: !!b.on })); if (b.on) KW.schedule(3000); return json(res, 200, { ok: true, auto: !!b.on }); }
       if (url.pathname === '/api/ki-start') { if (KW.busy()) return json(res, 409, { error: 'Es läuft schon eine Bearbeitung.' }); KW.run(true).catch(() => {}); return json(res, 200, { ok: true }); }
+      if (url.pathname === '/api/ki-stop') return json(res, 200, { ok: KW.stop() });
+      if (url.pathname === '/api/ki-undo') { try { return json(res, 200, KW.undo()); } catch (e) { return json(res, 400, { error: e.message }); } }
       if (url.pathname === '/api/ki-run') { try { return json(res, 200, KW.resolve(String(b.id || ''), b.action === 'apply' ? 'apply' : 'discard')); } catch (e) { return json(res, 400, { error: e.message }); } }
       if (url.pathname === '/api/project') return json(res, 200, MS.saveProject(b));
       if (url.pathname === '/api/rating') return json(res, 200, MS.addRating(b));
