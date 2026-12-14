@@ -56,7 +56,7 @@ function writeAgentFile(a, deptName) {
 /* ---------- Änderungen (erst prüfen, dann schreiben) ---------- */
 export function fullTeam() {
   const t = team();
-  return { chief: t.chief, firma: t.firma, departments: t.departments.map(d => ({ ...d })), agents: t.agents.map(a => { let x = {}; try { x = readAgent(a.slug); } catch {} return { slug: a.slug, name: a.name, title: a.title, dept: a.dept, lead: !!a.lead, description: x.description ?? a.description, tools: x.tools || 'Read, Glob, Grep, Write', model: x.model || 'inherit', skills: x.skills || a.skills || [], role: x.role || '' }; }) };
+  return { chief: t.chief, firma: t.firma, departments: t.departments.map(d => ({ ...d })), agents: t.agents.map(a => { let x = {}; try { x = readAgent(a.slug); } catch {} return { slug: a.slug, name: a.name, title: a.title, dept: a.dept, lead: !!a.lead, description: x.description ?? a.description, tools: x.tools || 'Read, Glob, Grep, Write', model: x.model || 'inherit', skills: x.skills || a.skills || [], role: x.role || '', person: a.person, stelle: a.stelle, fach: a.fach }; }) };
 }
 
 export function planOps(ops) {
@@ -99,6 +99,8 @@ export function planOps(ops) {
       case 'update_agent': {
         const a = ag(o.slug); if (!a) { errs.push('Mitarbeiter unbekannt: ' + o.slug); break; }
         for (const k of ['name', 'title', 'description']) if (o[k] !== undefined) { if (!one(o[k])) { errs.push(`${o.slug}: ${k} leer`); } else a[k] = one(o[k]); }
+        if (a.person && o.name !== undefined && one(o.name)) { const p = one(o.name).split(' '); a.person.vorname = p[0]; a.person.nachname = p.slice(1).join(' '); }
+        if (a.person && (o.geschlecht === 'w' || o.geschlecht === 'm') && o.geschlecht !== a.person.geschlecht) { a.person.geschlecht = o.geschlecht; a.person.pronomen = o.geschlecht === 'w' ? 'sie/ihr' : 'er/ihm'; if (a.stelle && (o.title === undefined || o.title === a.title)) a.title = globalThis.KIP ? globalThis.KIP.gendern(a.stelle, o.geschlecht) : a.title; }
         if (o.role !== undefined) { if (!one(o.role)) errs.push(o.slug + ': Aufgabe leer'); else a.role = String(o.role).trim(); }
         if (o.tools !== undefined) a.tools = chkTools(o.slug, o.tools);
         if (o.model !== undefined) { if (!MODELS.includes(o.model)) errs.push(o.slug + ': Modell ungültig'); else a.model = o.model; }
@@ -145,7 +147,7 @@ export function applyOps(ops) {
   for (const s of st.removed) fs.rmSync(path.join(AG, s + '.md'), { force: true });
   const t = team();
   t.departments = st.departments.map(d => ({ id: d.id, name: d.name, color: d.color, lead: d.lead }));
-  t.agents = st.agents.map(a => ({ slug: a.slug, name: a.name, title: a.title, dept: a.dept, lead: !!a.lead, description: a.description, skills: a.skills }));
+  t.agents = st.agents.map(a => { const o = { slug: a.slug, name: a.name, title: a.title, dept: a.dept, lead: !!a.lead, description: a.description, skills: a.skills }; if (a.person) { o.person = a.person; o.stelle = a.stelle; o.fach = a.fach; } return o; });
   fs.writeFileSync(TEAM, JSON.stringify(t, null, 1));
   return { ok: true, steps };
 }

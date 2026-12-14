@@ -69,6 +69,7 @@ Du bist hier der Entwickler: Du DARFST und SOLLST die Dateien unter office/ änd
 - office/server.mjs: Node-Server ohne Abhängigkeiten (API, SSE). office/messenger.mjs: Messenger-Daten.
 - office/public/index.html: 3D-Büro (three.js, Szene, Figuren, Gebäude, Außenbereich).
 - office/public/admin.html: Verwaltung (Team, Skills, Einstellungen). office/public/messenger.js/.css: Messenger.
+- office/public/personen.js: Personen (Namen, Geschlecht, Aussehen, Porträts). Figuren und Umgebung stehen in index.html (figure(), buildEnv(), parking(), signs(), Tagesablauf schedTick()).
 - README.md beschreibt alles.
 
 # Regeln
@@ -138,7 +139,8 @@ export async function run(manual = false) {
   try {
     // Arbeitskopie außerhalb des Projekts
     fs.mkdirSync(dir, { recursive: true });
-    for (const f of listFiles(C.OFFICE)) { const t = path.join(dir, 'office', f); fs.mkdirSync(path.dirname(t), { recursive: true }); fs.copyFileSync(path.join(C.OFFICE, f), t); }
+    const base = {};
+    for (const f of listFiles(C.OFFICE)) { const t = path.join(dir, 'office', f); fs.mkdirSync(path.dirname(t), { recursive: true }); fs.copyFileSync(path.join(C.OFFICE, f), t); base[f] = hash(t); }
     try { fs.copyFileSync(path.join(C.ROOT, 'README.md'), path.join(dir, 'README.md')); } catch {}
     for (const e of entries) for (const f of e.files || []) { try { const src = path.join(C.ROOT, f); if (fs.existsSync(src)) { fs.mkdirSync(path.join(dir, 'anhaenge'), { recursive: true }); fs.copyFileSync(src, path.join(dir, 'anhaenge', path.basename(f))); } } catch {} }
     fs.writeFileSync(path.join(dir, 'CLAUDE.md'), RULES);
@@ -176,7 +178,7 @@ export async function run(manual = false) {
       say('⚠ Meine Änderung hatte einen Programmfehler und wird nicht angeboten. Klicke im Profil (ⓘ) auf „Jetzt bearbeiten“, dann versuche ich es neu.', { error: true }); rm(dir);
     } else {
       fs.mkdirSync(OUT(), { recursive: true });
-      fs.writeFileSync(path.join(OUT(), runId + '.json'), JSON.stringify({ id: runId, ids, changed, created, dir, time: new Date().toISOString() }, null, 1));
+      fs.writeFileSync(path.join(OUT(), runId + '.json'), JSON.stringify({ id: runId, ids, changed, created, dir, base: Object.fromEntries(changed.map(f => [f, base[f] || ''])), time: new Date().toISOString() }, null, 1));
       C.MS.kiPatch(ids, { status: 'zur Prüfung' });
       say(answer + `\n\nGeändert: ${changed.length} Datei${changed.length === 1 ? '' : 'en'}. Mit „Übernehmen“ baue ich es ein (mit Sicherung) und das Büro startet neu.`, { kiRun: runId, kiState: 'offen' });
     }
@@ -195,6 +197,16 @@ export function resolve(runId, action) {
   if (!state || state.kiState !== 'offen') throw new Error('Bereits entschieden');
   const wd = path.join(meta.dir, 'office');
   if (action === 'apply') {
+    // Wurde das Büro seit dem Bau der Änderung anders geändert? Dann nicht überschreiben, sondern neu bauen.
+    const stale = !meta.base || meta.changed.some(f => hash(path.join(C.OFFICE, f)) !== (meta.base[f] || ''));
+    if (stale) {
+      C.MS.kiPatch(meta.ids, { status: 'offen', antwort: '' });
+      C.MS.patchMessages(m => m.kiRun === runId, { kiState: 'veraltet' });
+      rm(meta.dir); rm(path.join(OUT(), runId + '.json'));
+      say('Das Büro wurde inzwischen geändert, deshalb übernehme ich diese Fassung nicht. Ich baue deinen Wunsch jetzt neu auf dem aktuellen Stand.');
+      schedule(3000);
+      return { ok: true, restart: false, veraltet: true };
+    }
     const bk = path.join(BACKUP(), runId);
     for (const f of meta.changed) {
       if (f.includes('..') || path.isAbsolute(f) || /^(data|inbox|_backup)(\/|$)/.test(f)) throw new Error('Unzulässiger Pfad: ' + f);

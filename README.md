@@ -12,18 +12,22 @@ Ein lokal laufendes **3D-Büro im Browser**, in dem Claude-Code-Subagenten als M
 2. [Einrichten (Windows)](#einrichten-windows)
 3. [Starten](#starten)
 4. [Messenger](#messenger)
-5. [Aufträge, Tafel und Freigabe](#aufträge-tafel-und-freigabe)
-6. [Team, Abteilungen und Personal](#team-abteilungen-und-personal)
-7. [Skills und Sicherheitsprüfung](#skills-und-sicherheitsprüfung)
-8. [Bewertung der Mitarbeiter](#bewertung-der-mitarbeiter)
-9. [Projektstruktur](#projektstruktur)
-10. [Sicherheit](#sicherheit)
-11. [Fehlerbehebung](#fehlerbehebung)
+5. [Personen, Tagesablauf und Umgebung](#personen-tagesablauf-und-umgebung)
+6. [Aufträge, Tafel und Freigabe](#aufträge-tafel-und-freigabe)
+7. [Team, Abteilungen und Personal](#team-abteilungen-und-personal)
+8. [Skills und Sicherheitsprüfung](#skills-und-sicherheitsprüfung)
+9. [Bewertung der Mitarbeiter](#bewertung-der-mitarbeiter)
+10. [Projektstruktur](#projektstruktur)
+11. [Sicherheit](#sicherheit)
+12. [Fehlerbehebung](#fehlerbehebung)
 
 ## Funktionen
 
 - **Live-3D-Büro** mit gläsernen Büros pro Abteilung, Wiese, Sonne und Mond nach echter Uhrzeit, Meetingraum, Lounge und Kaffeeecke. Die Abteilungen und das Gebäude wachsen automatisch mit der Zahl der Mitarbeiter.
-- **23+ Mitarbeiter in 8 Abteilungen**, jeder mit eigener Rolle, Werkzeugen und Skills (`.claude/agents`).
+- **Mitarbeiter als Personen:** Jede Stelle hat Vor- und Nachname, Geschlecht, Position (gegendert), Alter, Geburtstag, Art und Hobby, dazu ein passendes Porträt und eine 3D-Figur mit Gesicht, Frisur und Kleidung. Neue Mitarbeiter bekommen automatisch eine Person.
+- **Tagesablauf wie in einer echten Firma:** Arbeitsbeginn, Mittagspause und Feierabend nach echter Uhrzeit, das Team kommt mit dem Auto und geht nach Hause, am Wochenende ist das Büro leer. Wer einen Auftrag hat, kommt sofort ins Büro.
+- **Umgebung:** Parkett, Schatten, Bürostühle, Pflanzen, Parkplatz mit den Autos der Mitarbeiter, Laternen und ein Firmenschild mit deinem Logo.
+- **30+ Mitarbeiter in 8 Abteilungen**, jeder mit eigener Rolle, Werkzeugen und Skills (`.claude/agents`).
 - **Gemeinsame Aufgabentafel** (`office/board.json`) mit Verantwortlichem, Übergaben, Status und Freigabe.
 - **Messenger** wie Teams: Chats mit Chef, Abteilungen, Mitarbeitern, Projekten und „KI (Claude)“, mit Anhängen, Profilen, Stummschaltung und Bewertung.
 - **Verwaltung** (`/admin`): Team, Skills, Einstellungen und ein Einrichtungs-Assistent, der Änderungen nur vorschlägt.
@@ -78,6 +82,14 @@ Der Knopf **💬 Messenger** oben öffnet ein Popup mit Kontaktliste links, Chat
 Wenn dir im Büro etwas fehlt, schreibst du es an „KI (Claude)“ wie in einem Chat. Nach wenigen Sekunden bearbeitet Claude Code die Nachricht **automatisch** in einer **Kopie** des Ordners `office/` (`office/ki-werkstatt.mjs`). Die Kopie liegt im Temp-Ordner außerhalb des Projekts, damit dort die Regeln des Chief of Staff nicht gelten. Im echten Büro ändert sich dabei nichts. Während der Arbeit zeigt der Chat live, was Claude gerade tut (mit „Stoppen“). Ändert Claude bei einem Wunsch nichts, versucht er es einmal erneut und meldet es sonst deutlich.
 
 Danach erscheint im Chat die Antwort mit **„Übernehmen und neu starten“** oder **„Verwerfen“**. Beim Übernehmen werden die Dateien geprüft (`node --check`), die alten Fassungen unter `office/_backup/<Lauf>/` gesichert und das Büro startet neu. Im Profil (ⓘ) gibt es „Letzte Änderung zurücknehmen“. Dort kann auch die automatische Bearbeitung ausgeschaltet werden, dann startet „Jetzt bearbeiten“ sie von Hand. Fragen wie „bist du fertig?“ werden nur beantwortet, ohne etwas zu ändern. Die Bearbeitung verbraucht dein Claude-Kontingent. Mitarbeiter-Agenten ändern die Büro-Software nie selbst (`office/*.mjs`, `office/public/**` und `.claude/**` sind in `.claude/settings.json` für sie gesperrt).
+
+## Personen, Tagesablauf und Umgebung
+
+**Personen** (`office/public/personen.js`, läuft im Browser und im Server): Beim Start bekommt jede Stelle in `office/team.json` ohne Person eine feste, zum Slug passende Person (Feld `person`: Vorname, Nachname, Geschlecht, Pronomen, Alter, Geburtstag, „im Team seit“, Art, Hobby und Aussehen). `name` wird zum Personennamen, `title` zur Position in der passenden Form (z. B. Projektmanagerin), die alte Stellenbezeichnung steht in `stelle`, das Fachgebiet in `fach`. Name, Position und Geschlecht änderst du in der Verwaltung beim Mitarbeiter. Die Agenten-Dateien und Slugs bleiben unverändert. Im Messenger zeigt das Profil Porträt und persönliche Angaben. Büro-Befehle verstehen Vornamen und Positionen („Emily komm zu mir“, „Projektmanagerin Pause“). Am Geburtstag steht ein Kuchen auf dem Schreibtisch und im Gruppenchat „Alle“ gratuliert der Chief of Staff.
+
+**Tagesablauf** (Verwaltung → Einstellungen): Arbeitsbeginn, Mittagspause (45 Minuten) und Feierabend, Standard 08:00, 12:30 und 17:30, Montag bis Freitag. Morgens steigen die Mitarbeiter auf dem Parkplatz aus und gehen ins Büro, mittags macht ein Teil Pause in Lounge und Kaffeeküche, zum Feierabend gehen sie zum Auto und fahren nach Hause. Wer an einem Auftrag arbeitet, bleibt oder kommt sofort, auch nachts und am Wochenende. Abschaltbar mit „Tagesablauf nach echter Uhrzeit“.
+
+**Umgebung und Grafik:** Parkettboden, weiche Schatten (Grafik „Hoch“, für schwächere PCs „Normal“), Bürostühle, Pflanzen, Parkplatz mit einem Auto pro Mitarbeiter, Laternen, Monument-Schild am Weg und Schriftzug über dem Eingang. Das Logo lädst du unter Einstellungen → Firmenlogo hoch (PNG, JPG oder WebP, höchstens 2 MB, gespeichert in `office/data/logo.*`). Alles ist im Code gezeichnet, es werden keine Modelle oder Bilder aus dem Netz geladen.
 
 ## Aufträge, Tafel und Freigabe
 

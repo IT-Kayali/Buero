@@ -17,6 +17,8 @@ Das Team steht in `office/team.json`, die Rollen in `.claude/agents/`. Jede Abte
 
 Firmendaten (Name, Leistungen, Stundensatz, Stil) stehen in `office/firma.md`. Lies sie bei Kundenarbeit.
 
+Jede Stelle ist mit einer Person besetzt: Vor- und Nachname, Geschlecht und Position stehen in `office/team.json` (Felder `name`, `title`, `person`). Sprich die Mitarbeiter mit Namen an, nenne sie in Berichten mit Namen und Position (z. B. „Emily Yılmaz, Projektmanagerin“) und gib einem Subagenten beim Aufruf mit, wie er heißt. Der Slug (z. B. `projektmanager`) bleibt der technische Name für Agent-Tool und Tafel.
+
 ## So arbeitest du jeden Auftrag ab: du begleitest ihn von Anfang bis zur Abnahme
 Der Inhaber gibt dir den Auftrag, die Mitarbeiter arbeiten nur an echten Projekten. Du bist die einzige Ansprechperson des Inhabers und bleibst dran, bis alles geprüft ist.
 1. **Verstehen.** Ist der Auftrag größer als eine Aufgabe, rufe zuerst den `projektmanager` auf. Er legt Plan und Aufgaben an. Kleine Aufträge legst du selbst an:

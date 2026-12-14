@@ -8,6 +8,7 @@ import path from 'node:path';
 import { spawn, spawnSync, execFile } from 'node:child_process';
 import os from 'node:os';
 import { OFFICE, ROOT, BOARD, load, update, log, now, today, team } from './lib.mjs';
+import './public/personen.js';
 import * as MS from './messenger.mjs';
 import * as KW from './ki-werkstatt.mjs';
 import { planOps, applyOps, fullTeam, listSkills, TOOLS, MODELS } from './team-admin.mjs';
@@ -23,7 +24,7 @@ const SETTINGS = path.join(DATA, 'settings.json'), RUNFILE = path.join(DATA, 'ru
 const DEFAULTS = {
   firma: { name: '', inhaber: '', standort: '', leistungen: 'Webdesign, Webentwicklung, Online-Shops, SEO, Wartung', zielkunden: '', stundensatz: '', sprachen: 'Deutsch, Englisch, Arabisch', stil: '', tools: '' },
   claude: { model: '', maxRuns: 3 },
-  buero: { sound: false, ortName: 'Berlin', lat: 52.5, lon: 13.4 },
+  buero: { sound: false, ortName: 'Berlin', lat: 52.5, lon: 13.4, tagesablauf: true, beginn: '08:00', mittag: '12:30', ende: '17:30', grafik: 'hoch' },
 };
 const FIRMA_LABELS = { name: 'Firmenname', inhaber: 'Inhaber', standort: 'Standort', leistungen: 'Leistungen', zielkunden: 'Zielkunden', stundensatz: 'Stundensatz (netto)', sprachen: 'Sprachen', stil: 'Stil und Tonalität', tools: 'Eingesetzte Tools' };
 function readFirmaMd() {
@@ -36,6 +37,10 @@ function loadSettings() {
   return { firma: { ...DEFAULTS.firma, ...s.firma }, claude: { ...DEFAULTS.claude, ...s.claude }, buero: { ...DEFAULTS.buero, ...s.buero } };
 }
 let settings = loadSettings();
+// Logo, das eine frühere Version als Daten-URL in den Einstellungen gespeichert hat, in eine Datei verschieben
+{ const lg = settings.buero.logo, m = typeof lg === 'string' && /^data:image\/(png|jpeg|webp|gif);base64,(.+)$/.exec(lg);
+  if (m) { try { fs.writeFileSync(path.join(DATA, 'logo.' + ({ jpeg: 'jpg' }[m[1]] || m[1])), Buffer.from(m[2], 'base64')); } catch {} }
+  if (lg !== undefined) { delete settings.buero.logo; try { const raw = JSON.parse(fs.readFileSync(SETTINGS, 'utf8')); if (raw.buero) delete raw.buero.logo; fs.writeFileSync(SETTINGS, JSON.stringify(raw, null, 1)); } catch {} } }
 function saveSettings(inp) {
   const str = (v, n = 600) => String(v ?? '').replace(/[\r\n]+/g, ' ').trim().slice(0, n);
   const n = loadSettings();
@@ -49,12 +54,32 @@ function saveSettings(inp) {
     if (inp.buero.ortName !== undefined) n.buero.ortName = str(inp.buero.ortName, 60);
     if (inp.buero.lat !== undefined) { const v = +inp.buero.lat; if (!(v >= -90 && v <= 90)) throw new Error('Breitengrad ungültig'); n.buero.lat = v; }
     if (inp.buero.lon !== undefined) { const v = +inp.buero.lon; if (!(v >= -180 && v <= 180)) throw new Error('Längengrad ungültig'); n.buero.lon = v; }
+    if (inp.buero.tagesablauf !== undefined) n.buero.tagesablauf = !!inp.buero.tagesablauf;
+    for (const k of ['beginn', 'mittag', 'ende']) if (inp.buero[k] !== undefined) { const v = String(inp.buero[k]).trim(); if (!/^([01]?\d|2[0-3]):[0-5]\d$/.test(v)) throw new Error('Uhrzeit ungültig (HH:MM)'); n.buero[k] = v.padStart(5, '0'); }
+    if (inp.buero.grafik !== undefined) { if (!['hoch', 'normal'].includes(inp.buero.grafik)) throw new Error('Grafik ungültig'); n.buero.grafik = inp.buero.grafik; }
   }
   fs.writeFileSync(SETTINGS, JSON.stringify(n, null, 1));
   fs.writeFileSync(path.join(OFFICE, 'firma.md'), '# Firmendaten (werden in den Einstellungen des Büros gepflegt)\n\n' + Object.keys(FIRMA_LABELS).map(k => `- ${FIRMA_LABELS[k]}: ${n.firma[k]}`).join('\n') + '\n');
   settings = n; return n;
 }
 const MAX_RUNS = () => settings.claude.maxRuns || 3;
+// Jede Stelle ist eine Person (Name, Geschlecht, Aussehen). Neue Mitarbeiter bekommen automatisch eine.
+const TEAMFILE = path.join(OFFICE, 'team.json');
+function ensurePersons() { try { const t = JSON.parse(fs.readFileSync(TEAMFILE, 'utf8')); if (globalThis.KIP.ensureTeam(t)) fs.writeFileSync(TEAMFILE, JSON.stringify(t, null, 1)); } catch {} }
+ensurePersons(); setInterval(ensurePersons, 4000).unref();
+function birthdays() {
+  const d = new Date(), key = String(d.getDate()).padStart(2, '0') + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.', day = today(), f = path.join(DATA, 'geburtstage.json');
+  let done = {}; try { done = JSON.parse(fs.readFileSync(f, 'utf8')); } catch {}
+  if (done.tag !== day) done = { tag: day, slugs: [] };
+  for (const a of team().agents) if (a.person && a.person.geburtstag === key && !done.slugs.includes(a.slug)) {
+    done.slugs.push(a.slug);
+    MS.addMessage({ thread: 'all', from: 'chief-of-staff', kind: 'info', text: `🎂 Heute hat ${a.name} Geburtstag! Alles Gute, ${a.person.vorname}! Kuchen steht in der Kantine.` });
+  }
+  try { fs.writeFileSync(f, JSON.stringify(done)); } catch {}
+}
+setTimeout(birthdays, 8000).unref(); setInterval(birthdays, 10 * 60 * 1000).unref();
+const persona = a => a.person ? `${a.name} (${a.title}${a.fach ? ', ' + a.fach : ''}; ${a.person.pronomen}; Art: ${a.person.persoenlichkeit})` : `${a.name} (${a.title})`;
+const who = a => `${a.name} = ${a.slug}`;
 const runs = new Map();
 const clients = new Set();
 let seq = 0;
@@ -84,12 +109,12 @@ function buildPrompt(to, text, ctx = '') {
   if (to.startsWith('dept:')) {
     const d = t.departments.find(d => d.id === to.slice(5));
     if (!d) throw new Error('Unbekannte Abteilung');
-    const members = t.agents.filter(a => a.dept === d.id).map(a => a.slug).join(', ');
+    const members = t.agents.filter(a => a.dept === d.id).map(who).join(', ');
     return `Auftrag vom Inhaber an die Abteilung „${d.name}“ (Mitarbeiter: ${members}):\n\n${text}\n\nRufe zuerst die Abteilungsleitung ${d.lead} auf, damit sie die Aufgaben für ihr Team auf der Tafel anlegt. Delegiere danach an die Mitarbeiter (Unabhängiges parallel), leite Übergaben weiter und berichte kurz. Ablauf und Regeln: CLAUDE.md.\n\nWICHTIG zur Antwort: Deine letzte Nachricht wird dem Inhaber direkt im Messenger als Chat-Antwort gezeigt. Beantworte Fragen, Grüße und kleine Dinge sofort selbst in 1–4 kurzen Sätzen auf Deutsch, in der Ich-Form, ohne Tafel-Aufgabe und ohne Dateien. Lege nur bei echter Arbeit Aufgaben an. Dann nennt deine Antwort kurz das Ergebnis (nicht den Ablauf, keine Aufgaben-IDs, keine Befehle wie /freigabe).`;
   }
   const a = t.agents.find(a => a.slug === to);
   if (!a) throw new Error('Unbekannter Agent');
-  return `Auftrag vom Inhaber direkt an ${a.name} (${a.slug}):\n\n${text}\n\nBei echter Arbeit: Lege dafür eine Aufgabe auf der Tafel an (Verantwortlicher: ${a.slug}) und rufe den Subagenten ${a.slug} mit dem Agent-Tool auf. Wenn er Arbeit an Kollegen übergibt, leite sie nach CLAUDE.md weiter. Ist es nur eine Frage oder ein Gruß, antworte als ${a.name} direkt selbst und lege keine Aufgabe an. Berichte kurz.\n\nWICHTIG zur Antwort: Deine letzte Nachricht wird dem Inhaber direkt im Messenger als Chat-Antwort gezeigt. Beantworte Fragen, Grüße und kleine Dinge sofort selbst in 1–4 kurzen Sätzen auf Deutsch, in der Ich-Form, ohne Tafel-Aufgabe und ohne Dateien. Lege nur bei echter Arbeit Aufgaben an. Dann nennt deine Antwort kurz das Ergebnis (nicht den Ablauf, keine Aufgaben-IDs, keine Befehle wie /freigabe).`;
+  return `Auftrag vom Inhaber direkt an ${persona(a)}, Subagent ${a.slug}:\n\n${text}\n\nBei echter Arbeit: Lege dafür eine Aufgabe auf der Tafel an (Verantwortlicher: ${a.slug}) und rufe den Subagenten ${a.slug} mit dem Agent-Tool auf. Wenn er Arbeit an Kollegen übergibt, leite sie nach CLAUDE.md weiter. Ist es nur eine Frage oder ein Gruß, antworte als ${a.name} in der Ich-Form direkt selbst (persönlich, passend zur Art) und lege keine Aufgabe an. Gib dem Subagenten mit, dass er ${a.name} heißt. Berichte kurz.\n\nWICHTIG zur Antwort: Deine letzte Nachricht wird dem Inhaber direkt im Messenger als Chat-Antwort gezeigt. Beantworte Fragen, Grüße und kleine Dinge sofort selbst in 1–4 kurzen Sätzen auf Deutsch, in der Ich-Form, ohne Tafel-Aufgabe und ohne Dateien. Lege nur bei echter Arbeit Aufgaben an. Dann nennt deine Antwort kurz das Ergebnis (nicht den Ablauf, keine Aufgaben-IDs, keine Befehle wie /freigabe).`;
 }
 
 function startRun(to, text, opts = {}) {
@@ -283,7 +308,13 @@ http.createServer(async (req, res) => {
     if (req.method === 'GET' && url.pathname === '/api/settings') return json(res, 200, { settings, models: MODELS, tools: TOOLS });
     if (req.method === 'GET' && url.pathname === '/api/admin') return json(res, 200, { team: fullTeam(), skills: listSkills(), models: MODELS, tools: TOOLS, openTasks: load().tasks.filter(t => t.status !== 'done').map(t => ({ id: t.id, owner: t.owner })) });
     if (req.method === 'GET' && url.pathname === '/api/assistant') { const a = assistants.get(url.searchParams.get('id')); return a ? json(res, 200, assistantInfo(a)) : json(res, 404, { error: 'Nicht gefunden' }); }
-    if (req.method === 'GET' && (url.pathname === '/messenger.js' || url.pathname === '/messenger.css')) {
+    if (req.method === 'GET' && url.pathname === '/logo') {
+      const f = ['png', 'jpg', 'webp', 'gif'].map(e => path.join(DATA, 'logo.' + e)).find(f => fs.existsSync(f));
+      if (!f) return json(res, 404, { error: 'Kein Logo' });
+      res.writeHead(200, { 'content-type': { png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif' }[f.split('.').pop()], 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' });
+      return fs.createReadStream(f).pipe(res);
+    }
+    if (req.method === 'GET' && (url.pathname === '/messenger.js' || url.pathname === '/messenger.css' || url.pathname === '/personen.js')) {
       res.writeHead(200, { 'content-type': url.pathname.endsWith('.js') ? 'text/javascript; charset=utf-8' : 'text/css; charset=utf-8', 'cache-control': 'no-store' });
       return fs.createReadStream(path.join(OFFICE, 'public', url.pathname.slice(1))).pipe(res);
     }
@@ -309,7 +340,17 @@ http.createServer(async (req, res) => {
     }
     if (req.method === 'POST') {
       if (!okOrigin(req) || !String(req.headers['content-type'] || '').includes('application/json')) return json(res, 403, { error: 'Nicht erlaubt' });
-      const b = await body(req, url.pathname === '/api/upload' ? 12e6 : 20000);
+      const b = await body(req, url.pathname === '/api/upload' || url.pathname === '/api/logo' ? 12e6 : 20000);
+      if (url.pathname === '/api/logo') {
+        for (const e of ['png', 'jpg', 'webp', 'gif']) fs.rmSync(path.join(DATA, 'logo.' + e), { force: true });
+        if (b.remove) { send('logo', { at: Date.now() }); return json(res, 200, { ok: true }); }
+        const buf = Buffer.from(String(b.data || ''), 'base64');
+        if (!buf.length || buf.length > 2 * 1024 * 1024) return json(res, 400, { error: 'Logo fehlt oder ist größer als 2 MB.' });
+        const ext = buf[0] === 0x89 && buf[1] === 0x50 ? 'png' : buf[0] === 0xff && buf[1] === 0xd8 ? 'jpg' : buf.slice(0, 4).toString() === 'RIFF' && buf.slice(8, 12).toString() === 'WEBP' ? 'webp' : buf.slice(0, 4).toString() === 'GIF8' ? 'gif' : '';
+        if (!ext) return json(res, 400, { error: 'Bitte ein PNG-, JPG-, WebP- oder GIF-Bild hochladen.' });
+        fs.writeFileSync(path.join(DATA, 'logo.' + ext), buf); send('logo', { at: Date.now() });
+        return json(res, 200, { ok: true });
+      }
       if (url.pathname === '/api/upload') {
         const name = String(b.name || 'datei').replace(/[\\/:*?"<>|\x00-\x1f]/g, '_').replace(/^\.+/, '').slice(-80) || 'datei';
         if (/\.(exe|bat|cmd|com|scr|msi|ps1|vbs|vbe|lnk|dll|jar|reg|hta|wsf)$/i.test(name)) return json(res, 400, { error: 'Dieser Dateityp wird aus Sicherheitsgründen nicht angenommen.' });
@@ -340,7 +381,7 @@ http.createServer(async (req, res) => {
         let to = thread, ctx = '';
         if (thread === 'chief') to = 'chief';
         else if (thread === 'all') {
-          const ag = team().agents.map(a => a.slug).join(', ');
+          const ag = team().agents.map(who).join(', ');
           to = 'chief';
           ctx = 'Gruppenchat „Alle“: Die Nachricht des Inhabers geht an alle Mitarbeiter (' + ag + '). Antworte im Namen des Teams kurz im Chat. Rufe nur die Mitarbeiter auf, die wirklich etwas beitragen müssen (bei Ankündigungen oder Fragen an alle genügt deine Antwort). Wer geantwortet hat, steht mit eigener Nachricht in der Gruppe.';
         }

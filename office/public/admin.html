@@ -35,6 +35,7 @@ dialog::backdrop{background:#0008}
 .bub{border-radius:14px;padding:10px 14px;margin:8px 0;max-width:94%}.bub.me{background:var(--acc2);margin-left:auto}.bub.ai{background:var(--pn);border:1px solid var(--ln)}
 ul.st{margin:6px 0 6px 18px;padding:0}
 .live{animation:pulse 1.2s infinite}@keyframes pulse{50%{opacity:.35}}
+.aph{display:inline-block;vertical-align:middle;margin-right:10px}.aph svg{border-radius:50%;display:block}
 </style>
 </head>
 <body>
@@ -46,6 +47,7 @@ ul.st{margin:6px 0 6px 18px;padding:0}
 <nav id="tabs" role="tablist"></nav>
 <main id="main"></main>
 <dialog id="dlg"><div id="dc"></div></dialog>
+<script src="personen.js"></script>
 <script>
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -54,6 +56,8 @@ const MODELN={inherit:'Standard (wie in den Einstellungen)',sonnet:'Sonnet (schn
 const SUGG=[['anthropics/skills/skills/canvas-design','Grafiken & Poster gestalten'],['anthropics/skills/skills/claude-api','Mit der Claude-API programmieren'],['anthropics/skills/skills/algorithmic-art','Generative Kunst']];
 let D=null,S=null,TAB=localStorage.getItem('adminTab')||'team',AS=null;
 async function get(p){const r=await fetch(p);const j=await r.json();if(!r.ok)throw new Error(j.error||'Fehler');return j}
+document.addEventListener('change',e=>{if(e.target.id!=='s_logof'||!e.target.files[0])return;const f=e.target.files[0],m=document.getElementById('s_logomsg');if(f.size>2*1048576){m.textContent='Größer als 2 MB';return}
+ const r=new FileReader();r.onload=async()=>{try{await post('/api/logo',{data:String(r.result).split(',')[1]});const im=document.getElementById('s_logo');im.style.display='';im.src='/logo?t='+Date.now();m.textContent='Logo gespeichert, das Schild im Büro ist aktualisiert.'}catch(er){m.textContent=er.message}};r.readAsDataURL(f)});
 async function post(p,d){const r=await fetch(p,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(d||{})});const j=await r.json();if(!r.ok)throw new Error(j.error||'Fehler');return j}
 function toast(t){const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),2600)}
 async function load(){const [a,s]=await Promise.all([get('/api/admin'),get('/api/settings')]);D=a;S=s.settings;render()}
@@ -70,14 +74,14 @@ function vTeam(){
  t.departments.map(d=>{const m=t.agents.filter(a=>a.dept===d.id);return `<section class="card dept" style="--c:${esc(d.color)}">
   <div class="row sb"><div><b style="font-size:18px">${esc(d.name)}</b> <span class="mut">· ${m.length} Mitarbeiter${d.lead?' · Leitung: '+esc((t.agents.find(a=>a.slug===d.lead)||{}).name||''):''}</span></div>
   <div class="row"><button class="s" data-addag="${esc(d.id)}">+ Mitarbeiter</button><button class="s" data-editdept="${esc(d.id)}">Abteilung ändern</button><button class="s d" data-deldept="${esc(d.id)}">Entfernen</button></div></div>
-  ${m.map(a=>`<div class="ag"><div><b>${esc(a.name)}</b>${a.lead?' <span class="tag">Leitung</span>':''} <span class="mut">· ${esc(a.title)}</span><div class="mut">${esc(a.description)}</div><div>${a.skills.map(s=>`<span class="tag">${esc(s)}</span>`).join('')||'<span class="mut">keine Skills</span>'}</div></div><div class="row"><button class="s" data-editag="${esc(a.slug)}">Bearbeiten</button><button class="s d" data-delag="${esc(a.slug)}">Entlassen</button></div></div>`).join('')||'<div class="mut" style="padding-top:8px">Noch keine Mitarbeiter.</div>'}
+  ${m.map(a=>`<div class="ag"><div>${a.person&&window.KIP?`<span class="aph">${KIP.avatar(a.person,40)}</span>`:''}<b>${esc(a.name)}</b>${a.lead?' <span class="tag">Leitung</span>':''} <span class="mut">· ${esc(a.title)}</span><div class="mut">${esc(a.description)}</div><div>${a.skills.map(s=>`<span class="tag">${esc(s)}</span>`).join('')||'<span class="mut">keine Skills</span>'}</div></div><div class="row"><button class="s" data-editag="${esc(a.slug)}">Bearbeiten</button><button class="s d" data-delag="${esc(a.slug)}">Entlassen</button></div></div>`).join('')||'<div class="mut" style="padding-top:8px">Noch keine Mitarbeiter.</div>'}
  </section>`}).join('')+`<div class="card"><b>Chief of Staff</b> <span class="mut">· Hauptsitzung. Er nimmt deine Aufträge an und verteilt sie. Er ist kein Mitarbeiter in einer Abteilung und kann nicht entfernt werden.</span></div>`;
 }
 function agDialog(slug,deptId){
  const t=D.team,a=slug?t.agents.find(x=>x.slug===slug):{slug:'',name:'',title:'',dept:deptId||t.departments[0].id,lead:false,description:'',role:'',tools:'Read, Write, Glob, Grep',model:'inherit',skills:[]};
  const tools=a.tools.split(',').map(x=>x.trim());
  $('#dc').innerHTML=`<h2 style="margin-top:0">${slug?'Mitarbeiter bearbeiten':'Neuer Mitarbeiter'}</h2>
- <div class="grid"><div><label>Name</label><input id="f_name" value="${esc(a.name)}" placeholder="z. B. Videoeditor"></div><div><label>Titel (kurz)</label><input id="f_title" value="${esc(a.title)}" placeholder="z. B. Videos schneiden und untertiteln"></div>
+ <div class="grid"><div><label>${a.person?'Name (Vor- und Nachname)':'Name'}</label><input id="f_name" value="${esc(a.name)}" placeholder="z. B. Videoeditor"></div><div><label>${a.person?'Position':'Titel (kurz)'}</label><input id="f_title" value="${esc(a.title)}" placeholder="z. B. Videos schneiden und untertiteln"></div>${a.person?`<div><label>Geschlecht</label><select id="f_gen"><option value="w" ${a.person.geschlecht==='w'?'selected':''}>weiblich</option><option value="m" ${a.person.geschlecht==='m'?'selected':''}>männlich</option></select></div>`:''}
  <div><label>Abteilung</label><select id="f_dept">${t.departments.map(d=>`<option value="${esc(d.id)}" ${d.id===a.dept?'selected':''}>${esc(d.name)}</option>`).join('')}</select></div>
  ${slug?'':`<div><label>Kürzel (klein, ohne Leerzeichen)</label><input id="f_slug" placeholder="z. B. videoeditor"></div>`}</div>
  <label class="chk" style="margin-top:12px"><input type="checkbox" id="f_lead" ${a.lead?'checked':''}> Leitung der Abteilung</label>
@@ -90,7 +94,7 @@ function agDialog(slug,deptId){
  $('#dlg').showModal();$('#f_cancel').onclick=()=>$('#dlg').close();
  $('#f_save').onclick=async()=>{
   const v={name:$('#f_name').value,title:$('#f_title').value,dept:$('#f_dept').value,description:$('#f_desc').value,role:$('#f_role').value,model:$('#f_model').value,
-   tools:[...document.querySelectorAll('[data-tool]:checked')].map(x=>x.dataset.tool).join(', '),skills:[...document.querySelectorAll('[data-skill]:checked')].map(x=>x.dataset.skill)};
+   tools:[...document.querySelectorAll('[data-tool]:checked')].map(x=>x.dataset.tool).join(', '),skills:[...document.querySelectorAll('[data-skill]:checked')].map(x=>x.dataset.skill),...($('#f_gen')?{geschlecht:$('#f_gen').value}:{})};
   const lead=$('#f_lead').checked;
   const op=slug?{op:'update_agent',slug,...v,...(lead&&!a.lead?{lead:true}:{})}:{op:'add_agent',slug:$('#f_slug').value.trim(),...v,lead};
   try{await post('/api/team/apply',{ops:[op]});$('#dlg').close();toast(slug?'Gespeichert':'Mitarbeiter eingestellt');await load()}catch(e){$('#f_err').textContent=e.message}
@@ -130,6 +134,11 @@ function vSettings(){
  <div><label>Gleichzeitige Aufträge (1 bis 6)</label><input id="s_runs" type="number" min="1" max="6" value="${esc(c.maxRuns)}"></div></div><div class="mut" style="margin-top:6px">Mehr gleichzeitige Aufträge verbrauchen dein Kontingent schneller.</div></div>
  <div class="card"><b>Büro: Ort für Sonne und Mond</b><div class="mut">Sonne, Mond und Tageszeit im 3D-Büro richten sich nach diesem Ort.</div><div class="row" style="margin-top:6px">${PRE.map(([n,la,lo])=>`<button class="s" data-pre="${n}|${la}|${lo}">${n}</button>`).join('')}</div>
  <div class="grid"><div><label>Ortsname</label><input id="s_ort" value="${esc(b.ortName)}"></div><div><label>Breitengrad</label><input id="s_lat" value="${esc(b.lat)}"></div><div><label>Längengrad</label><input id="s_lon" value="${esc(b.lon)}"></div></div></div>
+ <div class="card"><b>Büro: Tagesablauf und Grafik</b><div class="mut">Wie in einer echten Firma: Das Team kommt morgens mit dem Auto, macht Mittagspause und geht zum Feierabend nach Hause. Wer an einem Auftrag arbeitet, bleibt oder kommt sofort ins Büro.</div>
+ <div class="grid"><div><label><input type="checkbox" id="s_tag" ${b.tagesablauf!==false?'checked':''}> Tagesablauf nach echter Uhrzeit</label></div><div><label>Arbeitsbeginn</label><input id="s_beg" value="${esc(b.beginn||'08:00')}" placeholder="08:00"></div><div><label>Mittagspause ab</label><input id="s_mit" value="${esc(b.mittag||'12:30')}" placeholder="12:30"></div><div><label>Feierabend</label><input id="s_end" value="${esc(b.ende||'17:30')}" placeholder="17:30"></div>
+ <div><label>Grafik</label><select id="s_gfx"><option value="hoch" ${b.grafik!=='normal'?'selected':''}>Hoch (Schatten, schärfer)</option><option value="normal" ${b.grafik==='normal'?'selected':''}>Normal (für schwächere PCs)</option></select></div></div></div>
+ <div class="card"><b>Firmenlogo</b><div class="mut">Erscheint auf dem Firmenschild am Eingang und über der Tür. PNG, JPG, WebP oder GIF, höchstens 2 MB.</div>
+ <div class="row" style="margin-top:8px;align-items:center"><img id="s_logo" src="/logo?t=${Date.now()}" alt="" style="max-height:56px;max-width:160px;border-radius:6px;background:#f1f5f9" onerror="this.style.display='none'"><input type="file" id="s_logof" accept="image/png,image/jpeg,image/webp,image/gif"><button class="s" id="s_logodel">Logo entfernen</button><span id="s_logomsg" class="mut"></span></div></div>
  <div class="card"><b>Sicherheit (fest eingestellt)</b><ul class="st"><li>Die Mitarbeiter veröffentlichen, versenden, deployen und kaufen nichts. Das entscheidest du mit „Freigeben“.</li><li>Sicherheitstests nur an eigenen Projekten oder mit deiner schriftlichen Freigabe.</li><li>Das Büro ist nur auf diesem PC erreichbar.</li></ul></div>
  <div class="row"><button class="p" id="s_save">Einstellungen speichern</button><span id="s_msg" class="mut"></span></div>`;
 }
@@ -165,9 +174,10 @@ document.addEventListener('click',async e=>{
  if(d.deldept){const x=D.team.departments.find(y=>y.id===d.deldept);return confirmDlg('Abteilung entfernen?',`<b>${esc(x.name)}</b> wird entfernt. Die Abteilung muss leer sein.`,'Entfernen',()=>post('/api/team/apply',{ops:[{op:'remove_dept',id:d.deldept}]}))}
  if(d.delskill){const s=D.skills.find(y=>y.name===d.delskill);return confirmDlg('Skill entfernen?',`<b>${esc(s.name)}</b> wird gelöscht${s.usedBy.length?' und bei '+s.usedBy.map(esc).join(', ')+' entfernt':''}.`,'Entfernen',()=>post('/api/team/apply',{ops:[{op:'remove_skill',name:d.delskill}]}))}
  if(b.id==='sk_go'||d.sugg){const spec=d.sugg||$('#sk_in').value;b.disabled=true;$('#sk_err').textContent='';const inst=async tz=>{try{const r=await post('/api/skill-install',{spec,trotzdem:tz});toast('Skill installiert');await load()}catch(er){b.disabled=false;if(/Risiko-Wert/.test(er.message)&&!tz){$('#sk_err').textContent='';confirmDlg('Skill hat einen hohen Risiko-Wert','<pre style="white-space:pre-wrap;max-height:260px;overflow:auto;font-size:12px">'+esc(er.message)+'</pre>','Trotzdem installieren',()=>{b.disabled=true;return inst(true)})}else $('#sk_err').textContent=er.message}};await inst(false);return}
+ if(b.id==='s_logodel'){try{await post('/api/logo',{remove:true});const im=$('#s_logo');im.style.display='none';toast('Logo entfernt')}catch(er){$('#s_logomsg').textContent=er.message}return}
  if(d.pre){const [n,la,lo]=d.pre.split('|');$('#s_ort').value=n;$('#s_lat').value=la;$('#s_lon').value=lo;return}
  if(b.id==='s_save'){const firma={};document.querySelectorAll('[data-f]').forEach(i=>firma[i.dataset.f]=i.value);
-  try{const r=await post('/api/settings',{firma,claude:{model:$('#s_model').value,maxRuns:$('#s_runs').value},buero:{ortName:$('#s_ort').value,lat:$('#s_lat').value,lon:$('#s_lon').value}});S=r.settings;$('#s_msg').textContent='';toast('Gespeichert')}catch(er){$('#s_msg').textContent=er.message;$('#s_msg').className='err'}return}
+  try{const r=await post('/api/settings',{firma,claude:{model:$('#s_model').value,maxRuns:$('#s_runs').value},buero:{ortName:$('#s_ort').value,lat:$('#s_lat').value,lon:$('#s_lon').value,tagesablauf:$('#s_tag').checked,beginn:$('#s_beg').value,mittag:$('#s_mit').value,ende:$('#s_end').value,grafik:$('#s_gfx').value}});S=r.settings;$('#s_msg').textContent='';toast('Gespeichert')}catch(er){$('#s_msg').textContent=er.message;$('#s_msg').className='err'}return}
  if(d.ex){$('#a_in').value=d.ex;return}
  if(b.id==='a_go'){const t=$('#a_in').value.trim();if(!t)return;$('#a_err').textContent='';b.disabled=true;AS=AS||[];
   try{const a=await post('/api/assistant',{text:t});AS.push({me:true,text:t});AS.push({id:a.id,running:true});$('#a_in').value='';assistRender();poll(a.id)}catch(er){$('#a_err').textContent=er.message}b.disabled=false;return}
